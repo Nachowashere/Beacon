@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Beacon — Personal Safety for all</title>
+  <script>
+    (function () {
+      let savedTheme = null;
+      try {
+        savedTheme = localStorage.getItem("beacon.theme");
+      } catch {}
+      const theme = savedTheme === "dark" || savedTheme === "light"
+        ? savedTheme
+        : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    }());
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f6f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #647087;
+      --line: #e6e9f0;
+      --text: #172033;
+      --surface: rgba(255,255,255,.92);
+      --surface-solid: #fff;
+      --surface-subtle: #fafbfe;
+      --surface-hover: #faf9ff;
+      --button-text: #313b50;
+      --purple: #6758d8;
+      --purple-dark: #5143bd;
+      --coral: #e84f62;
+      --green: #23876a;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      color: #edf0f7;
+      background: #111827;
+      --muted: #aab3c5;
+      --line: #30394b;
+      --text: #edf0f7;
+      --surface: rgba(25,34,51,.96);
+      --surface-solid: #1d2638;
+      --surface-subtle: #171f2f;
+      --surface-hover: #252d43;
+      --button-text: #edf0f7;
+      --purple: #9186f0;
+      --purple-dark: #aaa1f6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 85% 4%, rgba(220, 216, 255, .48), transparent 34rem),
+        #f6f7fb;
+    }
+
+    :root[data-theme="dark"] body {
+      background:
+        radial-gradient(ellipse at 85% 4%, rgba(103, 88, 216, .16), transparent 34rem),
+        #111827;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    header { height: 82px; display: flex; align-items: center; justify-content: space-between; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .language-picker select {
+      max-width: 154px;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 10px;
+      color: var(--button-text);
+      background: var(--surface-solid);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .language-picker select:disabled { cursor: not-allowed; opacity: .6; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 750; letter-spacing: -.04em; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      color: white;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #8275ef, #5c4dcb);
+      box-shadow: 0 6px 14px rgba(103, 88, 216, .22);
+    }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .demo-badge { display: inline-flex; align-items: center; gap: 8px; color: #6157ad; background: #eeecff; border: 1px solid #e0dcff; border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 700; }
+    .demo-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #796ce0; }
+    .theme-toggle {
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 11px;
+      color: var(--button-text);
+      background: var(--surface-solid);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .theme-toggle:hover { border-color: var(--purple); background: var(--surface-hover); }
+    .theme-toggle-icon { font-size: 14px; line-height: 1; }
+    .account-button { max-width: 150px; }
+    .account-button-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    main { padding: 39px 0 58px; }
+    .intro { max-width: 640px; margin: 0 auto 34px; text-align: center; }
+    .eyebrow { color: var(--purple); font-size: 11px; line-height: 1.4; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 10px 0 11px; font-size: clamp(32px, 5vw, 46px); line-height: 1.08; letter-spacing: -.055em; }
+    .intro p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(300px, .87fr); gap: 20px; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: 21px; background: var(--surface); box-shadow: 0 10px 32px rgba(39, 49, 77, .045); }
+    .left-stack { display: grid; gap: 16px; }
+    .sos-card { padding: 27px 30px 25px; text-align: center; }
+    .card-heading { display: flex; justify-content: space-between; gap: 15px; align-items: center; text-align: left; }
+    .card-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.025em; }
+    .card-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .private-tag { color: #59667b; font-size: 11px; font-weight: 650; white-space: nowrap; }
+
+    .sos-wrap { display: grid; justify-items: center; padding: 28px 0 21px; }
+    .sos-button {
+      position: relative;
+      width: 176px;
+      height: 176px;
+      display: grid;
+      place-content: center;
+      gap: 5px;
+      border: 9px solid #fff0f1;
+      border-radius: 50%;
+      color: #fff;
+      background: linear-gradient(150deg, #f16b78, #db3d55);
+      box-shadow: 0 12px 25px rgba(219, 61, 85, .23), inset 0 1px 1px rgba(255,255,255,.35);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .sos-button:hover { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(219, 61, 85, .28), inset 0 1px 1px rgba(255,255,255,.35); }
+    .sos-button:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #aaa1ff; outline-offset: 3px; }
+    .sos-button strong { font-size: 37px; letter-spacing: -.05em; }
+    .sos-button span { font-size: 11px; font-weight: 700; opacity: .9; }
+    .sos-button[disabled] { cursor: default; opacity: .85; }
+    .sos-message { min-height: 21px; margin: 0; color: var(--muted); font-size: 13px; }
+    .sos-message strong { color: var(--coral); }
+    .action-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 17px; }
+    .button {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 0 13px;
+      color: var(--button-text);
+      background: var(--surface-solid);
+      font-size: 12px;
+      font-weight: 700;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .button:hover { border-color: #cbc6f4; background: var(--surface-hover); }
+    .button.primary { border-color: var(--purple); color: #fff; background: var(--purple); }
+    .button.primary:hover { border-color: var(--purple-dark); background: var(--purple-dark); }
+    .button.danger { color: #b73849; background: #fff8f8; border-color: #f4d7db; }
+    .button[hidden] { display: none; }
+    .safety-note { margin: 18px 0 0; padding: 11px 13px; border-radius: 10px; color: #775a20; background: #fff9e9; font-size: 11px; line-height: 1.5; text-align: left; }
+
+    .side-stack { display: grid; gap: 16px; }
+    .side-card { padding: 20px; }
+    .side-card .card-heading { margin-bottom: 17px; }
+    .location-box { display: flex; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-subtle); }
+    .icon-box { flex: 0 0 38px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; color: var(--purple); background: #eeecff; }
+    .icon-box svg { width: 19px; height: 19px; }
+    .location-copy { min-width: 0; flex: 1; }
+    .location-copy strong, .location-copy span { display: block; }
+    .location-copy strong { font-size: 12px; }
+    .location-copy span { margin-top: 4px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+    .location-tools { display: flex; gap: 8px; margin-top: 11px; }
+    .location-tools .button { flex: 1; }
+
+    .morse-label { display: block; margin-bottom: 7px; color: #465168; font-size: 11px; font-weight: 700; }
+    .morse-input { width: 100%; min-height: 78px; height: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; color: var(--text); background: var(--surface-solid); font: inherit; font-size: 12px; resize: vertical; line-height: 1.5; }
+    .morse-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .morse-output { min-height: 58px; max-height: 130px; overflow: auto; margin: 12px 0 0; padding: 11px; border: 1px solid #e9eaf2; border-radius: 11px; color: #4d43a5; background: #faf9ff; font: 600 12px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .morse-status { min-height: 16px; margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .morse-hint { margin: 9px 0 0; color: #858fa1; font-size: 10px; line-height: 1.5; }
+
+    .contact-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+    input { min-width: 0; width: 100%; height: 39px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; color: var(--text); background: var(--surface-solid); font-size: 12px; }
+    input::placeholder { color: #9aa2b2; }
+    .contact-form .button { height: 39px; min-height: 39px; padding: 0 11px; }
+    .contacts-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .contact-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #eef0f5; border-radius: 11px; }
+    .contact-avatar { width: 29px; height: 29px; display: grid; place-items: center; flex: 0 0 29px; border-radius: 9px; color: #5e51c4; background: #f0eeff; font-size: 11px; font-weight: 800; }
+    .contact-detail { min-width: 0; flex: 1; }
+    .contact-detail strong, .contact-detail a { display: block; }
+    .contact-detail strong { font-size: 12px; }
+    .contact-detail a { margin-top: 3px; color: var(--muted); font-size: 11px; text-decoration: none; }
+    .contact-detail a:hover { color: var(--purple); }
+    .remove-contact { width: 28px; height: 28px; border: 0; border-radius: 8px; color: #8a93a3; background: transparent; font-size: 19px; }
+    .remove-contact:hover { color: #b73849; background: #fff0f1; }
+    .empty-state { margin: 12px 0 0; color: #858fa1; font-size: 11px; }
+    .form-error { min-height: 16px; margin: 7px 0 0; color: #b73849; font-size: 11px; }
+
+    .checkin { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .checkin-copy { display: flex; align-items: center; gap: 11px; }
+    .checkin-copy .icon-box { color: var(--green); background: #e8f6f0; }
+    .checkin-copy strong, .checkin-copy span { display: block; }
+    .checkin-copy strong { font-size: 12px; }
+    .checkin-copy span { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .checkin .button { white-space: nowrap; }
+
+    footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 20px; color: #7d8798; font-size: 10px; line-height: 1.5; }
+    footer span:last-child { text-align: right; }
+    .toast { position: fixed; z-index: 3; left: 50%; bottom: 22px; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 12px; color: #fff; background: #222b3c; box-shadow: 0 9px 25px rgba(0,0,0,.2); font-size: 13px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .2s ease; }
+    .toast.visible { transform: translate(-50%, 0); opacity: 1; }
+    .account-dialog {
+      width: min(440px, calc(100% - 32px));
+      max-height: min(90vh, 640px);
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      color: var(--text);
+      background: var(--surface-solid);
+      box-shadow: 0 24px 70px rgba(0,0,0,.24);
+    }
+    .account-dialog::backdrop { background: rgba(15, 23, 42, .58); }
+    .account-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .account-dialog-header h2 { margin: 0; font-size: 20px; }
+    .account-close { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px; color: var(--button-text); background: var(--surface-solid); font-size: 20px; }
+    .account-notice { margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .account-form { display: grid; gap: 11px; }
+    .account-form label { display: grid; gap: 5px; color: var(--button-text); font-size: 12px; font-weight: 700; }
+    .account-form input { height: 42px; font-size: 14px; }
+    .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .account-status { margin: 8px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+    .account-error { min-height: 18px; margin: 0; color: #b73849; font-size: 12px; }
+
+    :root[data-theme="dark"] .demo-badge {
+      color: #c9c3ff;
+      background: #29294a;
+      border-color: #403d68;
+    }
+    :root[data-theme="dark"] .private-tag,
+    :root[data-theme="dark"] .morse-label,
+    :root[data-theme="dark"] footer,
+    :root[data-theme="dark"] .morse-hint {
+      color: var(--muted);
+    }
+    :root[data-theme="dark"] .button.danger {
+      color: #ff9cab;
+      background: #3b2630;
+      border-color: #653844;
+    }
+    :root[data-theme="dark"] .safety-note {
+      color: #e6cf99;
+      background: #332f22;
+    }
+    :root[data-theme="dark"] .icon-box {
+      background: #302d58;
+    }
+    :root[data-theme="dark"] .checkin-copy .icon-box {
+      color: #79d6b5;
+      background: #1d3a32;
+    }
+    :root[data-theme="dark"] .morse-output,
+    :root[data-theme="dark"] .contact-avatar {
+      color: #cbc5ff;
+      background: #29294a;
+      border-color: var(--line);
+    }
+    :root[data-theme="dark"] .contact-item {
+      border-color: var(--line);
+    }
+    :root[data-theme="dark"] .remove-contact {
+      color: var(--muted);
+    }
+    :root[data-theme="dark"] .remove-contact:hover {
+      color: #ff9cab;
+      background: #3b2630;
+    }
+    :root[data-theme="dark"] .toast {
+      background: #080c14;
+    }
+    :root[data-theme="dark"] .card {
+      box-shadow: 0 12px 34px rgba(0, 0, 0, .16);
+    }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 540px); }
+      header { height: 70px; }
+      main { padding-top: 27px; }
+      .layout { grid-template-columns: 1fr; }
+      .left-stack { gap: 13px; }
+      .sos-card { padding: 22px 18px; }
+      .side-stack { gap: 13px; }
+      footer { flex-direction: column; gap: 4px; }
+      footer span:last-child { text-align: left; }
+    }
+
+    @media (max-width: 390px) {
+      .demo-badge { padding: 7px 9px; font-size: 10px; }
+      .demo-badge { display: none; }
+      .header-actions { gap: 6px; }
+      .language-picker select { max-width: 88px; padding: 0 7px; }
+      .account-button { width: 36px; min-width: 36px; justify-content: center; padding: 0; }
+      .account-button-label { display: none; }
+      #themeToggle { width: 36px; min-width: 36px; justify-content: center; padding: 0; }
+      #themeLabel { display: none; }
+      .contact-form { grid-template-columns: 1fr 1fr; }
+      .contact-form .button { grid-column: 1 / -1; }
+      .checkin { align-items: flex-start; flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19 6v5.2c0 4.3-2.7 7.7-7 9.6-4.3-1.9-7-5.3-7-9.6V6l7-2.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.5v5.4m0 3.1h.01" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+        </span>
+        Beacon
+      </div>
+      <div class="header-actions">
+        <label class="language-picker">
+          <span class="visually-hidden" id="languageLabel">Language</span>
+          <select id="languageSelect" aria-labelledby="languageLabel">
+            <option value="en">English</option>
+            <option value="as">অসমীয়া</option>
+            <option value="bn">বাংলা</option>
+            <option value="brx">बड़ो</option>
+            <option value="doi">डोगरी</option>
+            <option value="gu">ગુજરાતી</option>
+            <option value="hi">हिन्दी</option>
+            <option value="kn">ಕನ್ನಡ</option>
+            <option value="ks">کٲشُر</option>
+            <option value="kok">कोंकणी</option>
+            <option value="mai">मैथिली</option>
+            <option value="ml">മലയാളം</option>
+            <option value="mni">মেইতেইলোন্</option>
+            <option value="mr">मराठी</option>
+            <option value="ne">नेपाली</option>
+            <option value="or">ଓଡ଼ିଆ</option>
+            <option value="pa">ਪੰਜਾਬੀ</option>
+            <option value="sa">संस्कृतम्</option>
+            <option value="sat">ᱥᱟᱱᱛᱟᱲᱤ</option>
+            <option value="sd">سنڌي</option>
+            <option value="ta">தமிழ்</option>
+            <option value="te">తెలుగు</option>
+            <option value="ur">اردو</option>
+          </select>
+        </label>
+        <span class="demo-badge" id="demoBadge">WebAssembly demo - Made by Nacho</span>
+        <button class="theme-toggle account-button" id="accountButton" type="button" aria-haspopup="dialog" aria-controls="accountDialog" aria-label="Local account">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="16" height="16"><circle cx="12" cy="8" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.2 20c.7-3.1 3.2-5 6.8-5s6.1 1.9 6.8 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span class="account-button-label" id="accountButtonLabel">Account</span>
+        </button>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-toggle-icon" id="themeIcon" aria-hidden="true">☾</span>
+          <span id="themeLabel">Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div class="eyebrow" id="introEyebrow">Your personal safety space</div>
+        <h1 id="page-title">Help is one tap away.</h1>
+        <p id="introCopy">Start an SOS, share your location, and keep the people you trust close. Your information stays on this device.</p>
+      </section>
+
+      <div class="layout">
+        <div class="left-stack">
+          <section class="card sos-card" aria-labelledby="sos-title">
+            <div class="card-heading">
+              <div>
+                <h2 id="sos-title">Emergency SOS</h2>
+                <p id="sosDescription">Start a countdown; your translated Morse message plays while it runs.</p>
+              </div>
+              <span class="private-tag" id="privateTag">● Private by default</span>
+            </div>
+            <div class="sos-wrap">
+              <button class="sos-button" id="sosButton" type="button" aria-describedby="sosMessage">
+                <strong>SOS</strong>
+                <span id="sosButtonLabel">TAP TO START</span>
+              </button>
+              <p class="sos-message" id="sosMessage" role="status" aria-live="polite">No alert is active.</p>
+            </div>
+            <div class="action-row">
+              <button class="button danger" id="cancelButton" type="button" hidden>Cancel countdown</button>
+              <button class="button primary" id="shareButton" type="button" hidden>Share SOS message</button>
+              <button class="button" id="callButton" type="button">Call emergency services</button>
+            </div>
+            <p class="safety-note"><strong id="safetyTitle">Demo only:</strong> <span id="safetyCopy">this prototype does not contact emergency services or send alerts automatically. After the countdown, you choose whether to share a message using your device.</span></p>
+          </section>
+
+          <section class="card side-card" aria-labelledby="contacts-title">
+            <div class="card-heading">
+              <div>
+                <h2 id="contacts-title">Trusted contacts</h2>
+                <p id="contactsDescription">Saved only in this browser.</p>
+              </div>
+            </div>
+            <form class="contact-form" id="contactForm">
+              <input id="contactName" name="name" autocomplete="name" maxlength="40" placeholder="Name" aria-label="Contact name" required>
+              <input id="contactPhone" name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="Phone number" aria-label="Contact phone number" required>
+              <button class="button" id="addContactButton" type="submit">Add contact</button>
+            </form>
+            <p class="form-error" id="contactError" role="status" aria-live="polite"></p>
+            <ul class="contacts-list" id="contactsList" aria-label="Trusted contacts"></ul>
+            <p class="empty-state" id="emptyContacts">Add someone you trust for quick access.</p>
+          </section>
+
+          <section class="card side-card" aria-labelledby="checkin-title">
+            <div class="checkin">
+              <div class="checkin-copy">
+                <span class="icon-box" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="m6.8 12.4 3.3 3.3 7.2-7.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>
+                </span>
+                <div>
+                  <strong id="checkin-title">Safety check-in</strong>
+                  <span id="checkinStatus">Let yourself know you’re okay.</span>
+                </div>
+              </div>
+              <button class="button" id="checkinButton" type="button">I’m okay</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="side-stack">
+          <section class="card side-card" aria-labelledby="location-title">
+            <div class="card-heading">
+              <div>
+                <h2 id="location-title">My location</h2>
+                <p id="locationDescription">Only accessed when you ask.</p>
+              </div>
+            </div>
+            <div class="location-box">
+              <span class="icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M19 10.2c0 5-7 10.2-7 10.2S5 15.2 5 10.2a7 7 0 1 1 14 0Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.3" stroke="currentColor" stroke-width="1.7"/></svg>
+              </span>
+              <div class="location-copy">
+                <strong id="locationStatus">Location not shared</strong>
+                <span id="locationDetails">Tap “Get location” when you need it.</span>
+              </div>
+            </div>
+            <div class="location-tools">
+              <button class="button" id="locationButton" type="button">Get location</button>
+              <button class="button" id="copyLocationButton" type="button" disabled>Copy link</button>
+            </div>
+          </section>
+
+          <section class="card side-card" aria-labelledby="morse-title">
+            <div class="card-heading">
+              <div>
+                <h2 id="morse-title">Morse message</h2>
+                <p id="morseDescription">Translate a short emergency message offline.</p>
+              </div>
+            </div>
+            <label class="morse-label" id="morseLabel" for="morseInput">Message to encode</label>
+            <textarea class="morse-input" id="morseInput" maxlength="120" rows="3" spellcheck="false">I NEED HELP</textarea>
+            <div class="morse-actions">
+              <button class="button primary" id="translateMorseButton" type="button">Translate</button>
+              <button class="button" id="morseTemplateButton" type="button">Use SOS template</button>
+            </div>
+            <pre class="morse-output" id="morseOutput" aria-label="Morse code output" aria-live="polite">—</pre>
+            <p class="morse-status" id="morseStatus" role="status" aria-live="polite">Translate your message to see its Morse code.</p>
+            <div class="morse-actions">
+              <button class="button" id="copyMorseButton" type="button" disabled>Copy Morse</button>
+              <button class="button" id="playMorseButton" type="button" disabled>Play tone</button>
+            </div>
+            <p class="morse-hint" id="morseHint">Morse works with Latin letters and numbers. Dots are short tones; dashes are long. A slash separates words.</p>
+          </section>
+        </div>
+      </div>
+
+      <footer>
+        <span id="footerDisclaimer">Beacon is a personal safety prototype, not a replacement for local emergency services.</span>
+        <span id="footerWasm">WASM runs the SOS countdown locally in your browser.</span>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="account-dialog" id="accountDialog" aria-labelledby="accountTitle">
+    <div class="account-dialog-header">
+      <h2 id="accountTitle">Local demo account</h2>
+      <button class="account-close" id="accountClose" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="account-notice" id="accountNotice">Demo profile only. No password, identity verification, or cloud sync. Profile data stays in this browser.</p>
+    <section id="accountProfileView" hidden>
+      <p class="account-status" id="accountStatus"></p>
+      <p class="account-summary" id="accountSummary"></p>
+      <div class="account-actions">
+        <button class="button primary" id="accountContinue" type="button" hidden>Continue on this device</button>
+        <button class="button" id="accountEdit" type="button">Edit profile</button>
+        <button class="button danger" id="accountSignOut" type="button" hidden>Sign out</button>
+        <button class="button danger" id="accountDelete" type="button">Delete local profile</button>
+      </div>
+    </section>
+    <form class="account-form" id="accountForm" hidden>
+      <label for="accountName"><span id="accountNameLabel">Name</span>
+        <input id="accountName" name="name" autocomplete="name" maxlength="60" required>
+      </label>
+      <label for="accountEmail"><span id="accountEmailLabel">Email address</span>
+        <input id="accountEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+      </label>
+      <p class="account-error" id="accountError" role="status" aria-live="polite"></p>
+      <div class="account-actions">
+        <button class="button primary" id="accountSubmit" type="submit">Save local profile</button>
+        <button class="button" id="accountCancelEdit" type="button" hidden>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    const languageKeys = [
+      "eyebrow", "headline", "intro", "sosTitle", "sosDescription", "private",
+      "start", "inactive", "cancel", "share", "call", "safetyTitle", "safetyCopy",
+      "contactsTitle", "contactsDescription", "name", "phone", "add", "empty",
+      "checkinTitle", "checkinStatus", "checkinButton", "locationTitle",
+      "locationDescription", "notShared", "locationPrompt", "getLocation",
+      "copyLink", "morseTitle", "morseDescription", "morseLabel", "translate",
+      "template", "morseStatus", "copyMorse", "playTone", "morseHint",
+      "footerDisclaimer", "footerWasm"
+    ];
+    const languageRows = [
+      ["en", "Your personal safety space|Help is one tap away.|Start an SOS, share your location, and keep trusted people close. Your information stays on this device.|Emergency SOS|Start a countdown; your Morse message plays while it runs.|Private by default|TAP TO START|No alert is active.|Cancel countdown|Share SOS message|Call emergency services|Demo only:|This prototype does not contact emergency services or send alerts automatically. After the countdown, you choose whether to share a message using your device.|Trusted contacts|Saved only in this browser.|Name|Phone number|Add contact|Add someone you trust for quick access.|Safety check-in|Let yourself know you are okay.|I am okay|My location|Only accessed when you ask.|Location not shared|Tap Get location when you need it.|Get location|Copy link|Morse message|Translate a short emergency message offline.|Message to encode|Translate|Use SOS template|Translate your message to see its Morse code.|Copy Morse|Play tone|Morse works with Latin letters and numbers. Dots are short tones; dashes are long. A slash separates words.|Beacon is a personal safety prototype, not a replacement for local emergency services.|WASM runs the SOS countdown locally in your browser."],
+      ["as", "আপোনাৰ ব্যক্তিগত সুৰক্ষাৰ স্থান|সহায় এতিয়া এটা টেপ দূৰত।|SOS আৰম্ভ কৰক, অৱস্থান ভাগ কৰক আৰু বিশ্বাসৰ মানুহক ওচৰত ৰাখক। আপোনাৰ তথ্য এই যন্ত্ৰতে থাকে।|জৰুৰী SOS|সময় গণনা আৰম্ভ কৰক; চলি থাকোঁতে মৰ্ছ বাৰ্তা বাজিব।|কেৱল আপোনাৰ বাবে|আৰম্ভ কৰিবলৈ টিপক|কোনো সতৰ্কতা সক্ৰিয় নহয়।|সময় গণনা বাতিল|SOS বাৰ্তা ভাগ কৰক|জৰুৰী সেৱালৈ ফোন কৰক|কেৱল ডেমো:|এই নমুনাই জৰুৰী সেৱালৈ যোগাযোগ নকৰে বা নিজে সতৰ্কতা নপঠিয়ায়। সময় গণনা শেষত আপুনি বাৰ্তা ভাগ কৰিব নে নাই বাছি লয়।|বিশ্বাসৰ যোগাযোগ|কেৱল এই ব্ৰাউজাৰত সংৰক্ষিত।|নাম|ফোন নম্বৰ|যোগ কৰক|দ্ৰুত ব্যৱহাৰৰ বাবে বিশ্বাসৰ মানুহ যোগ কৰক।|সুৰক্ষা খবৰ|আপুনি ঠিক আছে বুলি নিজকে জনাওক।|মই ঠিক আছোঁ|মোৰ অৱস্থান|আপুনি বিচাৰিলেহে ব্যৱহাৰ হয়।|অৱস্থান ভাগ কৰা হোৱা নাই|প্ৰয়োজন হলে অৱস্থান টিপক।|অৱস্থান লওক|লিংক নকল কৰক|মৰ্ছ বাৰ্তা|জৰুৰী বাৰ্তা অফলাইন ৰূপান্তৰ কৰক।|এনকোড কৰিবলগীয়া বাৰ্তা|ৰূপান্তৰ|SOS নমুনা ব্যৱহাৰ|মৰ্ছ চাবলৈ বাৰ্তা ৰূপান্তৰ কৰক।|মৰ্ছ নকল|ধ্বনি বজাওক|মৰ্ছত লেটিন আখৰ আৰু সংখ্যা চলে। বিন্দু চুটি, ডেছ দীঘল; স্লেছ শব্দ পৃথক কৰে।|Beacon ব্যক্তিগত সুৰক্ষাৰ নমুনা, স্থানীয় জৰুৰী সেৱাৰ বিকল্প নহয়।|WASM-এ SOS সময় গণনা এই ব্ৰাউজাৰত চলায়।"],
+      ["bn", "আপনার ব্যক্তিগত নিরাপত্তার জায়গা|সাহায্য এক ট্যাপ দূরে।|SOS শুরু করুন, অবস্থান ভাগ করুন এবং বিশ্বস্ত মানুষদের কাছে রাখুন। আপনার তথ্য এই ডিভাইসেই থাকে।|জরুরি SOS|কাউন্টডাউন শুরু করুন; চলার সময় মরস বার্তা বাজবে।|শুধু আপনার জন্য|শুরু করতে ট্যাপ করুন|কোনো সতর্কতা সক্রিয় নেই।|কাউন্টডাউন বাতিল|SOS বার্তা ভাগ করুন|জরুরি পরিষেবায় কল করুন|শুধু ডেমো:|এই নমুনা জরুরি পরিষেবায় যোগাযোগ বা স্বয়ংক্রিয় সতর্কতা পাঠায় না। কাউন্টডাউন শেষে বার্তা ভাগ করবেন কি না আপনি বেছে নিন।|বিশ্বস্ত পরিচিতি|শুধু এই ব্রাউজারে সংরক্ষিত।|নাম|ফোন নম্বর|যোগ করুন|দ্রুত ব্যবহারের জন্য বিশ্বস্ত কাউকে যোগ করুন।|নিরাপত্তা খোঁজ|নিজেকে জানান আপনি ভালো আছেন।|আমি ভালো আছি|আমার অবস্থান|আপনি চাইলে তবেই ব্যবহার হয়।|অবস্থান ভাগ করা হয়নি|প্রয়োজন হলে অবস্থান নিন।|অবস্থান নিন|লিংক কপি|মরস বার্তা|জরুরি বার্তা অফলাইনে রূপান্তর করুন।|এনকোড করার বার্তা|রূপান্তর|SOS নমুনা ব্যবহার|মরস দেখতে বার্তা রূপান্তর করুন।|মরস কপি|শব্দ চালান|মরস ল্যাটিন অক্ষর ও সংখ্যা সমর্থন করে। বিন্দু ছোট, ড্যাশ বড়; স্ল্যাশ শব্দ আলাদা করে।|Beacon ব্যক্তিগত নিরাপত্তার নমুনা, স্থানীয় জরুরি পরিষেবার বিকল্প নয়।|WASM এই ব্রাউজারে SOS কাউন্টডাউন চালায়।"],
+      ["brx", "नोंथांनि निजि रैखाथि जायगा|मदद मोनसे टेपआव|SOS जागाय, जायगा शेयार खालाम आरो भरोसाजों मानसिफोरखौ थाखाय। नोंथांनि फोरमायथिहा बे डिभाइसआव थायो।|गोरलै SOS|काउन्टडाउन जागाय; मोर्स संदेसा बाजो।|निजि|जागायनो टेप खालाम|जेबो सावधानखौ जागायाखै।|काउन्टडाउन नेवसि|SOS संदेसा शेयार खालाम|गोरलै सेवा फोन खालाम|डेमोखौल:|बे नमुनाया गोरलै सेवालाय फोन खालामाखै आरो आपना सावधानै होआखै। काउन्टडाउननि उनाव नोंथां संदेसा शेयार खालामनो सायख'।|भरोसारि मानसि|बे ब्राउजरआव थाखाय।|मुं|फोन नाम्बार|दाजाबदेर|गोसोआव थाखाय भरोसारि मानसिखौ दाजाबदेर।|रैखाथि चेक-इन|नोंथां मोजां थायो होनना नागिर।|आं मोजां|आंनि जायगा|नोंथां सोंखांब्ला मानो।|जायगा शेयार खालामाखै|जायगा लानो टेप खालाम।|जायगा ला|लिंख नकल|मोर्स संदेसा|गोरलै संदेसाखौ अफलाइन थिरां।|एनकोड खालामनो संदेसा|थिरां|SOS टेम्पलेट|मोर्स नायनो संदेसाखौ थिरां।|मोर्स नकल|सुर बाजाय|मोर्सआ लाटिन हर्फ आरो अनजिमा बाहायो। डट खुसि, डैश गोलाव।|Beacon निजि रैखाथि नमुना, जायगानि गोरलै सेवायाव बदली नङा।|WASM बे ब्राउजरआव SOS काउन्टडाउन चालायो।"],
+      ["doi", "तुंदी निजी सुरक्षा थाह्र|मदद इक टैप दूर|SOS शुरू करो, थाह्र सांझी करो ते भरोसे दे लोकें नेड़े रखो। तुंदी जानकारी इस डिवाइस पर ऐ।|आपात SOS|उलटी गिनती शुरू करो; मोर्स संदेश चलदा रौह्ग।|निजी|शुरू करने आस्तै टैप करो|कोई चेतावनी चालू नेईं।|गिनती रद्द करो|SOS संदेश सांझा करो|आपात सेवा गी फोन करो|सिर्फ डेमो:|एह नमूना आपात सेवाएं कन्नै संपर्क नेईं करदा ते अपने आप चेतावनी नेईं भेजदा। गिनती बाद संदेश सांझा करना तुसें चुनना ऐ।|भरोसेमंद संपर्क|सिर्फ इस ब्राउज़र च बचाए दा।|नांऽ|फोन नंबर|जोड़ो|फटाफट इस्तेमाल आस्तै भरोसेमंद बंदा जोड़ो।|सुरक्षा हाल|अपने आप गी दस्सो जे तुस ठीक ओ।|में ठीक आं|मेरी थाह्र|तुसें मंग्गे तां गै इस्तेमाल।|थाह्र सांझी नेईं|थाह्र लैने आस्तै टैप करो।|थाह्र लैओ|लिंक नकल|मोर्स संदेश|आपात संदेश ऑफलाइन बदलो।|कोड करने आस्तै संदेश|बदलो|SOS नमूना इस्तेमाल|मोर्स दिक्खने आस्तै संदेश बदलो।|मोर्स नकल|धुन चलाओ|मोर्स च लैटिन अक्षर ते नंबर चलदे न। बिंदु छोटे, डैश लम्मे।|Beacon निजी सुरक्षा नमूना ऐ, स्थानीय आपात सेवाएं दा बदल नेईं।|WASM इस ब्राउज़र च SOS गिनती चलांदा ऐ।"],
+      ["gu", "તમારી વ્યક્તિગત સુરક્ષાની જગ્યા|મદદ હવે એક ટૅપ દૂર છે.|SOS શરૂ કરો, સ્થાન વહેંચો અને વિશ્વાસુ લોકોને નજીક રાખો. તમારી માહિતી આ ઉપકરણમાં જ રહે છે.|કટોકટી SOS|ગણતરી શરૂ કરો; મોર્સ સંદેશ વાગશે.|ખાનગી|શરૂ કરવા ટૅપ કરો|કોઈ ચેતવણી સક્રિય નથી.|ગણતરી રદ કરો|SOS સંદેશ વહેંચો|કટોકટી સેવાને કૉલ કરો|માત્ર ડેમો:|આ નમૂનો કટોકટી સેવાનો સંપર્ક કરતું નથી કે આપમેળે ચેતવણી મોકલતું નથી. ગણતરી પછી સંદેશ વહેંચવો કે નહીં તે તમે પસંદ કરો.|વિશ્વાસુ સંપર્કો|ફક્ત આ બ્રાઉઝરમાં સાચવેલા.|નામ|ફોન નંબર|ઉમેરો|ઝડપી ઉપયોગ માટે વિશ્વાસુ વ્યક્તિ ઉમેરો.|સલામતી તપાસ|તમે ઠીક છો તે પોતાને જણાવો.|હું ઠીક છું|મારું સ્થાન|તમે કહો ત્યારે જ વપરાય છે.|સ્થાન વહેંચાયેલું નથી|જરૂર હોય ત્યારે સ્થાન મેળવો.|સ્થાન મેળવો|લિંક નકલ|મોર્સ સંદેશ|કટોકટી સંદેશ ઑફલાઇન ફેરવો.|કોડ કરવા સંદેશ|ફેરવો|SOS નમૂનો વાપરો|મોર્સ જોવા સંદેશ ફેરવો.|મોર્સ નકલ|ધ્વનિ વગાડો|મોર્સમાં લેટિન અક્ષરો અને અંકો ચાલે છે. ટપકાં ટૂંકા, ડૅશ લાંબા.|Beacon વ્યક્તિગત સલામતીનો નમૂનો છે, સ્થાનિક કટોકટી સેવાઓનો વિકલ્પ નથી.|WASM આ બ્રાઉઝરમાં SOS ગણતરી ચલાવે છે."],
+      ["hi", "आपकी निजी सुरक्षा जगह|मदद बस एक टैप दूर है।|SOS शुरू करें, स्थान साझा करें और भरोसेमंद लोगों को पास रखें। आपकी जानकारी इसी डिवाइस पर रहती है।|आपातकालीन SOS|उलटी गिनती शुरू करें; मोर्स संदेश बजेगा।|निजी|शुरू करने के लिए टैप करें|कोई चेतावनी सक्रिय नहीं है।|उलटी गिनती रद्द करें|SOS संदेश साझा करें|आपातकालीन सेवा को कॉल करें|केवल डेमो:|यह नमूना आपातकालीन सेवाओं से संपर्क या अपने आप चेतावनी नहीं भेजता। उलटी गिनती के बाद संदेश साझा करना आप चुनते हैं।|भरोसेमंद संपर्क|केवल इस ब्राउज़र में सहेजे गए।|नाम|फ़ोन नंबर|जोड़ें|जल्दी उपयोग के लिए भरोसेमंद व्यक्ति जोड़ें।|सुरक्षा जाँच|खुद को बताएँ कि आप ठीक हैं।|मैं ठीक हूँ|मेरा स्थान|आपके कहने पर ही उपयोग होता है।|स्थान साझा नहीं है|ज़रूरत पर स्थान लें।|स्थान लें|लिंक कॉपी करें|मोर्स संदेश|आपात संदेश ऑफ़लाइन बदलें।|कोड करने का संदेश|बदलें|SOS नमूना इस्तेमाल करें|मोर्स देखने के लिए संदेश बदलें।|मोर्स कॉपी|ध्वनि चलाएँ|मोर्स में लैटिन अक्षर और अंक चलते हैं। बिंदु छोटे, डैश लंबे।|Beacon निजी सुरक्षा का नमूना है, स्थानीय आपात सेवाओं का विकल्प नहीं।|WASM इस ब्राउज़र में SOS उलटी गिनती चलाता है।"],
+      ["kn", "ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಸುರಕ್ಷತಾ ಸ್ಥಳ|ಸಹಾಯ ಒಂದೇ ಟ್ಯಾಪ್ ದೂರದಲ್ಲಿದೆ.|SOS ಪ್ರಾರಂಭಿಸಿ, ಸ್ಥಳ ಹಂಚಿ, ನಂಬಿಕೆಯ ಜನರನ್ನು ಹತ್ತಿರವಿಡಿ. ನಿಮ್ಮ ಮಾಹಿತಿ ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ.|ತುರ್ತು SOS|ಕೌಂಟ್‌ಡೌನ್ ಪ್ರಾರಂಭಿಸಿ; ಮೋರ್ಸ್ ಸಂದೇಶ ಕೇಳಿಸುತ್ತದೆ.|ಖಾಸಗಿ|ಪ್ರಾರಂಭಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ|ಯಾವುದೇ ಎಚ್ಚರಿಕೆ ಸಕ್ರಿಯವಿಲ್ಲ.|ಕೌಂಟ್‌ಡೌನ್ ರದ್ದುಮಾಡಿ|SOS ಸಂದೇಶ ಹಂಚಿ|ತುರ್ತು ಸೇವೆಗೆ ಕರೆಮಾಡಿ|ಡೆಮೊ ಮಾತ್ರ:|ಈ ಮಾದರಿ ತುರ್ತು ಸೇವೆಗಳನ್ನು ಸಂಪರ್ಕಿಸುವುದಿಲ್ಲ ಅಥವಾ ಸ್ವಯಂಚಾಲಿತ ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಕೌಂಟ್‌ಡೌನ್ ನಂತರ ಸಂದೇಶ ಹಂಚುವುದನ್ನು ನೀವು ಆಯ್ಕೆಮಾಡಿ.|ನಂಬಿಕೆಯ ಸಂಪರ್ಕಗಳು|ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ.|ಹೆಸರು|ಫೋನ್ ಸಂಖ್ಯೆ|ಸೇರಿಸಿ|ತ್ವರಿತ ಬಳಕೆಗೆ ನಂಬಿಕೆಯ ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ.|ಸುರಕ್ಷತಾ ಪರಿಶೀಲನೆ|ನೀವು ಚೆನ್ನಾಗಿದ್ದೀರಿ ಎಂದು ತಿಳಿಸಿ.|ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ|ನನ್ನ ಸ್ಥಳ|ನೀವು ಕೇಳಿದಾಗ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ.|ಸ್ಥಳ ಹಂಚಿಲ್ಲ|ಬೇಕಾದಾಗ ಸ್ಥಳ ಪಡೆಯಿರಿ.|ಸ್ಥಳ ಪಡೆಯಿರಿ|ಲಿಂಕ್ ನಕಲಿಸಿ|ಮೋರ್ಸ್ ಸಂದೇಶ|ತುರ್ತು ಸಂದೇಶವನ್ನು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಬದಲಿಸಿ.|ಎನ್‌ಕೋಡ್ ಮಾಡುವ ಸಂದೇಶ|ಬದಲಿಸಿ|SOS ಮಾದರಿ ಬಳಸಿ|ಮೋರ್ಸ್ ನೋಡಲು ಸಂದೇಶ ಬದಲಿಸಿ.|ಮೋರ್ಸ್ ನಕಲಿಸಿ|ಧ್ವನಿ ಪ್ಲೇ ಮಾಡಿ|ಮೋರ್ಸ್ ಲ್ಯಾಟಿನ್ ಅಕ್ಷರ ಮತ್ತು ಸಂಖ್ಯೆ ಬಳಸುತ್ತದೆ. ಚುಕ್ಕೆ ಚಿಕ್ಕದು, ಡ್ಯಾಶ್ ಉದ್ದ.|Beacon ವೈಯಕ್ತಿಕ ಸುರಕ್ಷತಾ ಮಾದರಿ, ಸ್ಥಳೀಯ ತುರ್ತು ಸೇವೆಗೆ ಬದಲಿಯಲ್ಲ.|WASM ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ SOS ಕೌಂಟ್‌ಡೌನ್ ನಡೆಸುತ್ತದೆ."],
+      ["ks", "تُہٕند ذٲتی حِفاظت جایہٕ|مدد چھِ اَکھ ٹیپ پؠٹھ|SOS شروع کٔرِو، جایہٕ شیئر کٔرِو تہٕ بھروسہٕ دار لوکھ نؠز تھٲوِو۔|ایمرجنسی SOS|کاؤنٹ ڈاؤن شروع کٔرِو؛ مورس پیغام بجہٕ۔|ذٲتی|شروع کرنہٕ باپت ٹیپ کٔرِو|کانٛہہ الرٹ فعال چھُنہٕ۔|کاؤنٹ ڈاؤن بند کٔرِو|SOS پیغام شیئر کٔرِو|ایمرجنسی سروس کال کٔرِو|صرف ڈیمو:|یہ نمونہٕ ایمرجنسی سروسس نِش رابطہٕ کران چھُنہٕ۔ کاؤنٹ ڈاؤن پتہٕ پیغام شیئر کرنُک فیصلہٕ تُہۍ کٔرِو۔|بھروسہٕ دار رابطہٕ|صرف یِتھ براؤزرَس منز محفوظ۔|ناو|فون نمبر|شامل کٔرِو|جلدی استعمال خٲطرٕ اَکھ بھروسہٕ دار شخص شامل کٔرِو۔|حفاظتی چیک اِن|پنٛنِس پؠٹھ وٲنِو زِ تُہۍ ٹھیک چھِو۔|بہٕ ٹھیک چھُس|میون جایہٕ|صرف تُہۍ وُچھِو تیلہٕ استعمال۔|جایہٕ شیئر گوٚو چھُنہٕ|جایہٕ وُچھنہٕ باپت ٹیپ کٔرِو۔|جایہٕ وُچھِو|لنک نقل|مورس پیغام|ایمرجنسی پیغام آف لائن تبدیل کٔرِو۔|کوڈ کرنہٕ باپت پیغام|تبدیل|SOS نمونہٕ استعمال کٔرِو|مورس وُچھنہٕ باپت پیغام تبدیل کٔرِو۔|مورس نقل|آواز چلاوِو|مورس منز لاطینی اَکھر تہٕ نمبر استعمال گژھن۔|Beacon ذٲتی حفاظت نمونہٕ چھُ، مقامی ایمرجنسی سروسس ہُند بدل چھُنہٕ۔|WASM یتھ براؤزرَس منز SOS کاؤنٹ ڈاؤن چلاوان چھُ۔"],
+      ["kok", "तुमचें खाजगी सुरक्षेचें थळ|मदत एका टॅपाचेर|SOS सुरू करात, स्थान वाटात आनी विश्वासाचीं मनीस लागीं दवरात. तुमची म्हायती ह्या साधनांत रावता.|आणीबाणी SOS|उलटी गणती सुरू करात; मोर्स संदेश वाजता.|खाजगी|सुरू करपाक टॅप करात|खबरदारी सुरू ना.|उलटी गणती रद्द करात|SOS संदेश वाटात|आणीबाणी सेवेक फोन करात|फकत डेमो:|हो नमुनो आणीबाणी सेवेक संपर्क करिना वा आपसूक खबर धाडिना. उलटी गणती उपरांत संदेश वाटप तुमी निवडात.|विश्वासाचीं संपर्क|फकत ह्या ब्राउझरांत सांबाळिल्लें.|नांव|फोन क्रमांक|जोडात|लागीं वापरपाक विश्वासाची व्यक्ती जोडात.|सुरक्षा तपासणी|तुमी बरे आसात हें स्वताक सांगात.|हांव बरो आसा|म्हजें स्थान|तुमी मागल्यारच वापरता.|स्थान वाटिल्लें ना|गरज पडटा तेन्ना स्थान घेयात.|स्थान घेयात|लिंक नकल|मोर्स संदेश|आणीबाणी संदेश ऑफलाइन बदलात.|कोड करपाचो संदेश|बदलात|SOS नमुनो वापरात|मोर्स पळोवपाक संदेश बदलात.|मोर्स नकल|आवाज वाजयात|मोर्सांत लॅटिन अक्षरां आनी आंकडे वापरतात. टिंब ल्हान, डॅश लांब.|Beacon खाजगी सुरक्षेचो नमुनो, स्थानिक आणीबाणी सेवांचो पर्याय न्हय.|WASM ह्या ब्राउझरांत SOS उलटी गणती चलयता।"],
+      ["mai", "अहाँक निजी सुरक्षा स्थान|मदद एक टैप दूर अछि|SOS शुरू करू, स्थान साझा करू आ भरोसेमंद लोकनिकेँ लग राखू। अहाँक जानकारी एहि उपकरण पर रहैत अछि।|आपात SOS|गिनती शुरू करू; मोर्स संदेश बजत।|निजी|शुरू करबाक लेल टैप करू|कोनो चेतावनी सक्रिय नहि अछि।|गिनती रद्द करू|SOS संदेश साझा करू|आपात सेवाकेँ फोन करू|केवल डेमो:|ई नमूना आपात सेवासँ संपर्क नहि करैत अछि आ अपने चेतावनी नहि पठबैत अछि। गिनतीक बाद संदेश साझा करब अहाँ चुनू।|भरोसेमंद संपर्क|केवल एहि ब्राउजरमे सुरक्षित।|नाम|फोन नंबर|जोड़ू|शीघ्र उपयोग लेल भरोसेमंद व्यक्ति जोड़ू।|सुरक्षा जाँच|अपना जनाउ जे अहाँ ठीक छी।|हम ठीक छी|हमर स्थान|अहाँ कहब तखने उपयोग होइत अछि।|स्थान साझा नहि|जरूरत पड़ला पर स्थान लिअ।|स्थान लिअ|लिंक कॉपी करू|मोर्स संदेश|आपात संदेश ऑफलाइन बदलू।|कोड करबाक संदेश|बदलू|SOS नमूना उपयोग करू|मोर्स देखबाक लेल संदेश बदलू।|मोर्स कॉपी|ध्वनि बजाउ|मोर्समे लैटिन अक्षर आ संख्या चलैत अछि। बिन्दु छोट, डैश लम्बा।|Beacon निजी सुरक्षा नमूना अछि, स्थानीय आपात सेवाक विकल्प नहि।|WASM एहि ब्राउजरमे SOS गिनती चलबैत अछि।"],
+      ["ml", "നിങ്ങളുടെ സ്വകാര്യ സുരക്ഷാ ഇടം|സഹായം ഒരു ടാപ്പ് അകലെയാണ്.|SOS ആരംഭിക്കുക, സ്ഥാനം പങ്കിടുക, വിശ്വസ്തരെ അടുത്തുവയ്ക്കുക. നിങ്ങളുടെ വിവരം ഈ ഉപകരണത്തിൽ തന്നെ.|അടിയന്തര SOS|എണ്ണൽ തുടങ്ങുക; മോഴ്‌സ് സന്ദേശം കേൾക്കും.|സ്വകാര്യം|തുടങ്ങാൻ ടാപ്പ് ചെയ്യുക|അറിയിപ്പൊന്നും സജീവമല്ല.|എണ്ണൽ റദ്ദാക്കുക|SOS സന്ദേശം പങ്കിടുക|അടിയന്തര സേവനത്തെ വിളിക്കുക|ഡെമോ മാത്രം:|ഈ മാതൃക അടിയന്തര സേവനങ്ങളെ ബന്ധപ്പെടുകയോ സ്വയം അറിയിപ്പ് അയയ്ക്കുകയോ ഇല്ല. എണ്ണൽ കഴിഞ്ഞ് സന്ദേശം പങ്കിടണോ എന്ന് നിങ്ങൾ തീരുമാനിക്കുക.|വിശ്വസ്ത ബന്ധങ്ങൾ|ഈ ബ്രൗസറിൽ മാത്രം സൂക്ഷിച്ചു.|പേര്|ഫോൺ നമ്പർ|ചേർക്കുക|വേഗത്തിൽ ഉപയോഗിക്കാൻ വിശ്വസ്തരെ ചേർക്കുക.|സുരക്ഷാ പരിശോധന|നിങ്ങൾ സുഖമാണെന്ന് സ്വയം അറിയിക്കുക.|എനിക്ക് സുഖമാണ്|എന്റെ സ്ഥാനം|നിങ്ങൾ ആവശ്യപ്പെട്ടാൽ മാത്രം ഉപയോഗിക്കും.|സ്ഥാനം പങ്കിട്ടിട്ടില്ല|ആവശ്യമെങ്കിൽ സ്ഥാനം എടുക്കുക.|സ്ഥാനം എടുക്കുക|ലിങ്ക് പകർത്തുക|മോഴ്‌സ് സന്ദേശം|അടിയന്തര സന്ദേശം ഓഫ്‌ലൈനായി മാറ്റുക.|എൻകോഡ് ചെയ്യേണ്ട സന്ദേശം|മാറ്റുക|SOS മാതൃക ഉപയോഗിക്കുക|മോഴ്‌സ് കാണാൻ സന്ദേശം മാറ്റുക.|മോഴ്‌സ് പകർത്തുക|ശബ്ദം കേൾപ്പിക്കുക|മോഴ്‌സിൽ ലാറ്റിൻ അക്ഷരങ്ങളും അക്കങ്ങളും ഉപയോഗിക്കുന്നു. കുത്ത് ചെറുത്, വര നീളം.|Beacon സ്വകാര്യ സുരക്ഷാ മാതൃകയാണ്; പ്രാദേശിക അടിയന്തര സേവനങ്ങൾക്ക് പകരമല്ല.|WASM ഈ ബ്രൗസറിൽ SOS എണ്ണൽ നടത്തുന്നു."],
+      ["mni", "নহাক্কী মশিংগী সেফটি স্পেস|নুংশিবা মতম অমদা লৈ|SOS হৌদোকউ, লোকেশন শেয়ার তৌ, অমসুং থাজবগী মীওইশিং লাকপা থম্মো।|ইমার্জেন্সি SOS|কাউন্টডাউন হৌদোকউ; মর্স মেসেজ পাংথোক্কনি।|প্রাইভেট|হৌদোকনবা টেপ তৌ|এলার্ট অমত্তা এক্টিভ নত্তে।|কাউন্টডাউন ক্যান্সেল তৌ|SOS মেসেজ শেয়ার তৌ|ইমার্জেন্সি সার্ভিস কল তৌ|ডেমো মাত্র:|মসীনা ইমার্জেন্সি সার্ভিস যোগাযোগ নত্তে অমসুং অটোমেটিক এলার্ট পীরোই। কাউন্টডাউন মতম লোইরবা মতমদা মেসেজ শেয়ার তৌবা নখোয়না খল্লো।|থাজবগী কন্টাক্ট|মসী ব্রাউজারদা খক্তা সেভ তৌরে।|মিং|ফোন নম্বর|হাপচিনবা|শীঘ্রগী শিজিন্নবা থাজবগী মীওই হাপচিনো।|সেফটি চেক-ইন|নখোয় ফজনা লৈ হায়না খংহল্লো।|ঐ ফজনা লৈ|ঐগী লোকেশন|নখোয়না হায়বদা খক্তা শিজিন্নি।|লোকেশন শেয়ার তৌদে|লোকেশন পাম্বদা টেপ তৌ।|লোকেশন লৌ|লিংক কপি|মর্স মেসেজ|ইমার্জেন্সি মেসেজ অফলাইন ট্রান্সলেট তৌ।|কোড তৌনবা মেসেজ|ট্রান্সলেট|SOS টেমপ্লেট শিজিন্নো|মর্স উবা মতমদা মেসেজ ট্রান্সলেট তৌ।|মর্স কপি|টোন প্লে|মর্সনা লেটিন অক্ষর অমসুং নম্বর শিজিন্নি।|Beacon মশিংগী সেফটি প্রোটোটাইপনি; লোকাল ইমার্জেন্সি সার্ভিসকী বিকল্প নত্তে।|WASMনা মসী ব্রাউজরদা SOS কাউন্টডাউন চালাই।"],
+      ["mr", "तुमची वैयक्तिक सुरक्षा जागा|मदत एका टॅपवर|SOS सुरू करा, ठिकाण शेअर करा आणि विश्वासू लोकांना जवळ ठेवा. तुमची माहिती याच उपकरणावर राहते.|आपत्कालीन SOS|उलटी गिनती सुरू करा; मोर्स संदेश वाजेल.|खाजगी|सुरू करण्यासाठी टॅप करा|कोणतीही सूचना सक्रिय नाही.|उलटी गिनती रद्द करा|SOS संदेश शेअर करा|आपत्कालीन सेवेला कॉल करा|फक्त डेमो:|हा नमुना आपत्कालीन सेवांशी संपर्क करत नाही किंवा आपोआप सूचना पाठवत नाही. गिनतीनंतर संदेश शेअर करायचा की नाही हे तुम्ही ठरवा.|विश्वासू संपर्क|फक्त या ब्राउझरमध्ये जतन.|नाव|फोन क्रमांक|जोडा|लवकर वापरासाठी विश्वासू व्यक्ती जोडा.|सुरक्षा तपासणी|तुम्ही ठीक आहात हे स्वतःला सांगा.|मी ठीक आहे|माझे ठिकाण|तुम्ही मागितल्यावरच वापरले जाते.|ठिकाण शेअर केलेले नाही|गरज असेल तेव्हा ठिकाण घ्या.|ठिकाण घ्या|लिंक कॉपी करा|मोर्स संदेश|आपत्कालीन संदेश ऑफलाइन बदला.|कोडसाठी संदेश|बदला|SOS नमुना वापरा|मोर्स पाहण्यासाठी संदेश बदला.|मोर्स कॉपी|आवाज वाजवा|मोर्समध्ये लॅटिन अक्षरे व अंक चालतात. ठिपके लहान, डॅश मोठे.|Beacon वैयक्तिक सुरक्षा नमुना आहे; स्थानिक आपत्कालीन सेवांचा पर्याय नाही.|WASM या ब्राउझरमध्ये SOS उलटी गिनती चालवते."],
+      ["ne", "तपाईंको व्यक्तिगत सुरक्षा स्थान|सहायता एक ट्याप टाढा छ।|SOS सुरु गर्नुहोस्, स्थान साझा गर्नुहोस् र विश्वासिला मानिसलाई नजिक राख्नुहोस्। तपाईंको जानकारी यही उपकरणमा रहन्छ।|आपतकालीन SOS|गन्ती सुरु गर्नुहोस्; मोर्स सन्देश बज्छ।|निजी|सुरु गर्न ट्याप गर्नुहोस्|कुनै चेतावनी सक्रिय छैन।|गन्ती रद्द गर्नुहोस्|SOS सन्देश साझा गर्नुहोस्|आपतकालीन सेवामा फोन गर्नुहोस्|डेमो मात्र:|यो नमुनाले आपतकालीन सेवामा सम्पर्क वा आफैँ चेतावनी पठाउँदैन। गन्तीपछि सन्देश साझा गर्ने निर्णय तपाईंको हो।|विश्वासिला सम्पर्क|यो ब्राउजरमा मात्र सुरक्षित।|नाम|फोन नम्बर|थप्नुहोस्|छिटो प्रयोगका लागि विश्वासिला व्यक्ति थप्नुहोस्।|सुरक्षा जाँच|आफू ठीक छु भनेर जानकारी दिनुहोस्।|म ठीक छु|मेरो स्थान|तपाईंले मागेपछि मात्र प्रयोग हुन्छ।|स्थान साझा गरिएको छैन|आवश्यक पर्दा स्थान लिनुहोस्।|स्थान लिनुहोस्|लिङ्क प्रतिलिपि|मोर्स सन्देश|आपतकालीन सन्देश अफलाइन बदल्नुहोस्।|कोड गर्ने सन्देश|बदल्नुहोस्|SOS नमुना प्रयोग|मोर्स हेर्न सन्देश बदल्नुहोस्।|मोर्स प्रतिलिपि|ध्वनि बजाउनुहोस्|मोर्समा ल्याटिन अक्षर र अङ्क प्रयोग हुन्छ। थोप्ला छोटा, ड्यास लामा।|Beacon व्यक्तिगत सुरक्षा नमुना हो, स्थानीय आपतकालीन सेवाको विकल्प होइन।|WASM ले यस ब्राउजरमा SOS गन्ती चलाउँछ।"],
+      ["or", "ଆପଣଙ୍କ ବ୍ୟକ୍ତିଗତ ସୁରକ୍ଷା ସ୍ଥାନ|ସାହାଯ୍ୟ ଗୋଟିଏ ଟ୍ୟାପ୍ ଦୂରରେ|SOS ଆରମ୍ଭ କରନ୍ତୁ, ସ୍ଥାନ ବାଣ୍ଟନ୍ତୁ ଏବଂ ବିଶ୍ୱସ୍ତ ଲୋକଙ୍କୁ ପାଖରେ ରଖନ୍ତୁ।|ଜରୁରୀ SOS|ଗଣନା ଆରମ୍ଭ କରନ୍ତୁ; ମୋର୍ସ ସନ୍ଦେଶ ବାଜିବ।|ବ୍ୟକ୍ତିଗତ|ଆରମ୍ଭ ପାଇଁ ଟ୍ୟାପ୍ କରନ୍ତୁ|କୌଣସି ସତର୍କତା ସକ୍ରିୟ ନାହିଁ।|ଗଣନା ବାତିଲ|SOS ସନ୍ଦେଶ ବାଣ୍ଟନ୍ତୁ|ଜରୁରୀ ସେବାକୁ କଲ୍ କରନ୍ତୁ|କେବଳ ଡେମୋ:|ଏହି ନମୁନା ଜରୁରୀ ସେବା ସହ ଯୋଗାଯୋଗ କରେନାହିଁ କିମ୍ବା ନିଜେ ସତର୍କତା ପଠାଏନାହିଁ।|ବିଶ୍ୱସ୍ତ ସମ୍ପର୍କ|କେବଳ ଏହି ବ୍ରାଉଜରରେ ସଞ୍ଚିତ।|ନାମ|ଫୋନ୍ ନମ୍ବର|ଯୋଡ଼ନ୍ତୁ|ଶୀଘ୍ର ବ୍ୟବହାର ପାଇଁ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତି ଯୋଡ଼ନ୍ତୁ।|ସୁରକ୍ଷା ଯାଞ୍ଚ|ଆପଣ ଠିକ୍ ଅଛନ୍ତି ବୋଲି ନିଜକୁ କୁହନ୍ତୁ।|ମୁଁ ଠିକ୍ ଅଛି|ମୋ ସ୍ଥାନ|ଆପଣ ମାଗିଲେ ମାତ୍ର ବ୍ୟବହୃତ।|ସ୍ଥାନ ବାଣ୍ଟାଯାଇନାହିଁ|ଦରକାର ହେଲେ ସ୍ଥାନ ନିଅନ୍ତୁ।|ସ୍ଥାନ ନିଅନ୍ତୁ|ଲିଙ୍କ କପି|ମୋର୍ସ ସନ୍ଦେଶ|ଜରୁରୀ ସନ୍ଦେଶ ଅଫ୍‌ଲାଇନ୍‌ରେ ବଦଳାନ୍ତୁ।|କୋଡ୍ କରିବା ସନ୍ଦେଶ|ବଦଳାନ୍ତୁ|SOS ନମୁନା ବ୍ୟବହାର|ମୋର୍ସ ଦେଖିବାକୁ ସନ୍ଦେଶ ବଦଳାନ୍ତୁ।|ମୋର୍ସ କପି|ଧ୍ୱନି ଚଲାନ୍ତୁ|ମୋର୍ସରେ ଲାଟିନ୍ ଅକ୍ଷର ଏବଂ ସଂଖ୍ୟା ଚଳେ।|Beacon ବ୍ୟକ୍ତିଗତ ସୁରକ୍ଷା ନମୁନା, ସ୍ଥାନୀୟ ଜରୁରୀ ସେବାର ବିକଳ୍ପ ନୁହେଁ।|WASM ଏହି ବ୍ରାଉଜରରେ SOS ଗଣନା ଚଲାଏ।"],
+      ["pa", "ਤੁਹਾਡੀ ਨਿੱਜੀ ਸੁਰੱਖਿਆ ਦੀ ਥਾਂ|ਮਦਦ ਇੱਕ ਟੈਪ ਦੂਰ ਹੈ।|SOS ਸ਼ੁਰੂ ਕਰੋ, ਟਿਕਾਣਾ ਸਾਂਝਾ ਕਰੋ ਅਤੇ ਭਰੋਸੇਯੋਗ ਲੋਕਾਂ ਨੂੰ ਨੇੜੇ ਰੱਖੋ।|ਐਮਰਜੈਂਸੀ SOS|ਗਿਣਤੀ ਸ਼ੁਰੂ ਕਰੋ; ਮੋਰਸ ਸੁਨੇਹਾ ਚੱਲੇਗਾ।|ਨਿੱਜੀ|ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਟੈਪ ਕਰੋ|ਕੋਈ ਚੇਤਾਵਨੀ ਸਰਗਰਮ ਨਹੀਂ।|ਗਿਣਤੀ ਰੱਦ ਕਰੋ|SOS ਸੁਨੇਹਾ ਸਾਂਝਾ ਕਰੋ|ਐਮਰਜੈਂਸੀ ਸੇਵਾ ਨੂੰ ਕਾਲ ਕਰੋ|ਸਿਰਫ਼ ਡੈਮੋ:|ਇਹ ਨਮੂਨਾ ਐਮਰਜੈਂਸੀ ਸੇਵਾ ਨਾਲ ਸੰਪਰਕ ਜਾਂ ਆਪਣੇ ਆਪ ਚੇਤਾਵਨੀ ਨਹੀਂ ਭੇਜਦਾ। ਗਿਣਤੀ ਤੋਂ ਬਾਅਦ ਸੁਨੇਹਾ ਸਾਂਝਾ ਕਰਨਾ ਤੁਸੀਂ ਚੁਣਦੇ ਹੋ।|ਭਰੋਸੇਯੋਗ ਸੰਪਰਕ|ਸਿਰਫ਼ ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸੰਭਾਲੇ।|ਨਾਮ|ਫ਼ੋਨ ਨੰਬਰ|ਜੋੜੋ|ਛੇਤੀ ਵਰਤੋਂ ਲਈ ਭਰੋਸੇਯੋਗ ਵਿਅਕਤੀ ਜੋੜੋ।|ਸੁਰੱਖਿਆ ਜਾਂਚ|ਆਪਣੇ ਆਪ ਨੂੰ ਦੱਸੋ ਕਿ ਤੁਸੀਂ ਠੀਕ ਹੋ।|ਮੈਂ ਠੀਕ ਹਾਂ|ਮੇਰਾ ਟਿਕਾਣਾ|ਤੁਹਾਡੇ ਕਹਿਣ ਤੇ ਹੀ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।|ਟਿਕਾਣਾ ਸਾਂਝਾ ਨਹੀਂ|ਲੋੜ ਹੋਵੇ ਤਾਂ ਟਿਕਾਣਾ ਲਵੋ।|ਟਿਕਾਣਾ ਲਵੋ|ਲਿੰਕ ਕਾਪੀ ਕਰੋ|ਮੋਰਸ ਸੁਨੇਹਾ|ਐਮਰਜੈਂਸੀ ਸੁਨੇਹਾ ਆਫ਼ਲਾਈਨ ਬਦਲੋ।|ਕੋਡ ਕਰਨ ਲਈ ਸੁਨੇਹਾ|ਬਦਲੋ|SOS ਨਮੂਨਾ ਵਰਤੋ|ਮੋਰਸ ਵੇਖਣ ਲਈ ਸੁਨੇਹਾ ਬਦਲੋ।|ਮੋਰਸ ਕਾਪੀ|ਧੁਨੀ ਚਲਾਓ|ਮੋਰਸ ਵਿੱਚ ਲਾਤੀਨੀ ਅੱਖਰ ਅਤੇ ਅੰਕ ਵਰਤੇ ਜਾਂਦੇ ਹਨ।|Beacon ਨਿੱਜੀ ਸੁਰੱਖਿਆ ਦਾ ਨਮੂਨਾ ਹੈ, ਸਥਾਨਕ ਐਮਰਜੈਂਸੀ ਸੇਵਾ ਦਾ ਬਦਲ ਨਹੀਂ।|WASM ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ SOS ਗਿਣਤੀ ਚਲਾਉਂਦਾ ਹੈ।"],
+      ["sa", "भवतः निजसुरक्षास्थानम्|साहाय्यम् एकेन स्पर्शेन|SOS आरभत, स्थानं वितरत, विश्वास्यान् समीपे स्थापयत। भवतः सूचना अस्मिन्नेव उपकरणे तिष्ठति।|आपत्कालीन SOS|गणनां प्रारभत; मोर्स् सन्देशः वादयति।|निजम्|आरम्भाय स्पृशत|काचित् सूचना सक्रियं नास्ति।|गणनां निरस्यत|SOS सन्देशं वितरत|आपत्कालीनसेवां आह्वयत|केवलं प्रदर्शनम्:|एतत् नमूनं आपत्कालीनसेवाभिः सम्पर्कं न करोति, स्वयमेव सूचनां न प्रेषयति। गणनानन्तरं सन्देशवितरणं भवन्तः चिन्वन्ति।|विश्वास्यसम्पर्काः|केवलम् अस्मिन् ब्राउजरे सुरक्षितम्।|नाम|दूरवाणीसंख्या|योजयत|शीघ्रप्रयोगाय विश्वास्यं जनं योजयत।|सुरक्षापरीक्षा|स्वं सूचयत यत् भवन्तः कुशलाः।|अहं कुशलः|मम स्थानम्|भवता याचिते एव उपयुज्यते।|स्थानं न वितरितम्|आवश्यकतायां स्थानं प्राप्नुत।|स्थानं प्राप्नुत|सम्बन्धं प्रतिलिखत|मोर्स् सन्देशः|आपत्कालीनसन्देशम् अफ्लाइन् परिवर्तयत।|संकेताय सन्देशः|परिवर्तयत|SOS नमूनम् उपयुजत|मोर्स् द्रष्टुं सन्देशं परिवर्तयत।|मोर्स् प्रतिलिखत|ध्वनिं वादयत|मोर्स् लाटिनाक्षराणि अङ्कांश्च उपयुङ्क्ते।|Beacon निजसुरक्षानमूनम् अस्ति, स्थानीयापत्कालीनसेवानां विकल्पः न।|WASM अस्मिन् ब्राउजरे SOS गणनां चालयति।"],
+      ["sat", "आमाक् निजोर बाचाव् जायगा|गोड़ोम ओका टेप रे|SOS एहोब मे, जायगा शेयर मे, आर भरोसा ओनको को लातार मे।|आपात SOS|काउन्टडाउन एहोब मे; मोर्स बाता बाजाव काना।|निजोर|एहोब ला़गित् टेप मे|जाहान खबर चालू बानुक्।|काउन्टडाउन रद् मे|SOS बाता शेयर मे|आपात सेवा रे फोन मे|केवल डेमो:|नोवा नमुना आपात सेवा रे संपर्क बानुक्, आर आपनोते खबर बानुक्।|भरोसा संपर्क|नोवा ब्राउजर रे केवल सांचाव।|ञुतुम|फोन नम्बर|जोड़ मे|जल्दी बेभार ला़गित् भरोसा आदमी जोड़ मे।|बाचाव जांच|आम ठीक मेना होच् आपनो को मे।|इञ ठीक काना|इञाक् जायगा|आम मागा खोन खोन बेभार।|जायगा शेयर बानुक्|जायगा ला़गित् टेप मे।|जायगा ला़|लिंक नकल|मोर्स बाता|आपात बाता ऑफलाइन बदली मे।|कोड ला़गित् बाता|बदली|SOS नमुना बेभार|मोर्स ञेल ला़गित् बाता बदली मे।|मोर्स नकल|आवाज चालू|मोर्स रे लैटिन आखर आर संख्या बेभार।|Beacon निजोर बाचाव नमुना, स्थानीय आपात सेवा रे बदल बानुक्।|WASM नोवा ब्राउजर रे SOS काउन्टडाउन चालाव काना।"],
+      ["sd", "توهان جي ذاتي حفاظت جي جاءِ|مدد هڪ ٽيپ پري|SOS شروع ڪريو، هنڌ ونڊيو ۽ ڀروسي وارن کي ويجهو رکو. توهان جي ڄاڻ هن ڊوائيس تي رهي ٿي.|هنگامي SOS|ڳڻپ شروع ڪريو؛ مورس پيغام هلندو.|ذاتي|شروع ڪرڻ لاءِ ٽيپ ڪريو|ڪا به خبرداري فعال ناهي.|ڳڻپ رد ڪريو|SOS پيغام ونڊيو|هنگامي خدمت کي فون ڪريو|صرف ڊيمو:|هي نمونو هنگامي خدمتن سان رابطو نٿو ڪري ۽ پاڻمرادو خبرداري نٿو موڪلي. ڳڻپ کان پوءِ پيغام ونڊڻ توهان چونڊيو.|ڀروسي وارا رابطا|صرف هن برائوزر ۾ محفوظ.|نالو|فون نمبر|شامل ڪريو|جلدي استعمال لاءِ ڀروسي وارو ماڻهو شامل ڪريو.|حفاظتي جاچ|پاڻ کي ٻڌايو ته توهان ٺيڪ آهيو.|مان ٺيڪ آهيان|منهنجو هنڌ|توهان جي چوڻ تي ئي استعمال ٿيندو.|هنڌ ونڊيو ناهي|ضرورت تي هنڌ وٺو.|هنڌ وٺو|لنڪ نقل|مورس پيغام|هنگامي پيغام آف لائن بدلايو.|ڪوڊ لاءِ پيغام|بدلايو|SOS نمونو استعمال|مورس ڏسڻ لاءِ پيغام بدلايو.|مورس نقل|آواز هلايو|مورس ۾ لاطيني اکر ۽ انگ هلن ٿا. نقطا ننڍا، ڊيش وڏا.|Beacon ذاتي حفاظت جو نمونو آهي، مقامي هنگامي خدمتن جو متبادل ناهي.|WASM هن برائوزر ۾ SOS ڳڻپ هلائي ٿو۔"],
+      ["ta", "உங்கள் தனிப்பட்ட பாதுகாப்பு இடம்|உதவி ஒரே தொடுதலில்|SOS தொடங்கி, இருப்பிடத்தைப் பகிர்ந்து, நம்பிக்கையானவர்களை அருகில் வைத்திருங்கள். உங்கள் தகவல் இந்தச் சாதனத்திலேயே இருக்கும்.|அவசர SOS|கவுண்ட்டவுனைத் தொடங்குங்கள்; மோர்ஸ் செய்தி ஒலிக்கும்.|தனிப்பட்டது|தொடங்கத் தொடுங்கள்|எச்சரிக்கை ஏதும் செயலிலில்லை.|கவுண்ட்டவுனை ரத்துசெய்|SOS செய்தியைப் பகிர்|அவசர சேவையை அழை|செயல்விளக்கம் மட்டும்:|இந்த மாதிரி அவசர சேவைகளைத் தொடர்புகொள்ளாது, தானாக எச்சரிக்கையும் அனுப்பாது. கவுண்ட்டவுனுக்குப் பிறகு செய்தியைப் பகிர்வதை நீங்கள் தேர்ந்தெடுக்கலாம்.|நம்பிக்கையான தொடர்புகள்|இந்த உலாவியில் மட்டும் சேமிக்கப்பட்டது.|பெயர்|தொலைபேசி எண்|சேர்|விரைவாகப் பயன்படுத்த நம்பிக்கையானவரைச் சேர்க்கவும்.|பாதுகாப்பு சரிபார்ப்பு|நீங்கள் நலமாக இருப்பதைத் தெரிவியுங்கள்.|நான் நலமாக உள்ளேன்|எனது இருப்பிடம்|நீங்கள் கேட்டால் மட்டுமே பயன்படுத்தப்படும்.|இருப்பிடம் பகிரப்படவில்லை|தேவைப்பட்டால் இருப்பிடத்தைப் பெறுங்கள்.|இருப்பிடத்தைப் பெறு|இணைப்பை நகலெடு|மோர்ஸ் செய்தி|அவசரச் செய்தியை ஆஃப்லைனில் மாற்றவும்.|குறியிட வேண்டிய செய்தி|மாற்று|SOS மாதிரியைப் பயன்படுத்து|மோர்ஸைக் காண செய்தியை மாற்றவும்.|மோர்ஸை நகலெடு|ஒலியை இயக்கு|மோர்ஸில் லத்தீன் எழுத்துகளும் எண்களும் பயன்படும். புள்ளி குறுகியது, கோடு நீளமானது.|Beacon தனிப்பட்ட பாதுகாப்பு மாதிரி; உள்ளூர் அவசரச் சேவைகளுக்கு மாற்றல்ல.|WASM இந்த உலாவியில் SOS கவுண்ட்டவுனை இயக்குகிறது."],
+      ["te", "మీ వ్యక్తిగత భద్రతా స్థలం|సహాయం ఒక ట్యాప్ దూరంలో ఉంది.|SOS ప్రారంభించండి, స్థానాన్ని పంచుకోండి, నమ్మకమైన వారిని దగ్గర ఉంచండి. మీ సమాచారం ఈ పరికరంలోనే ఉంటుంది.|అత్యవసర SOS|కౌంట్‌డౌన్ ప్రారంభించండి; మోర్స్ సందేశం వినిపిస్తుంది.|వ్యక్తిగతం|ప్రారంభించడానికి నొక్కండి|ఎలాంటి హెచ్చరిక సక్రియంగా లేదు.|కౌంట్‌డౌన్ రద్దు|SOS సందేశాన్ని పంచుకోండి|అత్యవసర సేవకు కాల్ చేయండి|డెమో మాత్రమే:|ఈ నమూనా అత్యవసర సేవలను సంప్రదించదు లేదా స్వయంచాలక హెచ్చరికలు పంపదు. కౌంట్‌డౌన్ తర్వాత సందేశాన్ని పంచుకోవాలా అనేది మీ ఎంపిక.|నమ్మకమైన పరిచయాలు|ఈ బ్రౌజర్‌లో మాత్రమే భద్రపరచబడింది.|పేరు|ఫోన్ నంబర్|చేర్చు|త్వరిత ఉపయోగం కోసం నమ్మకమైన వ్యక్తిని చేర్చండి.|భద్రత తనిఖీ|మీరు క్షేమంగా ఉన్నారని మీకు తెలియజేయండి.|నేను క్షేమంగా ఉన్నాను|నా స్థానం|మీరు కోరినప్పుడే ఉపయోగించబడుతుంది.|స్థానం పంచుకోలేదు|అవసరమైనప్పుడు స్థానం పొందండి.|స్థానం పొందండి|లింక్ కాపీ|మోర్స్ సందేశం|అత్యవసర సందేశాన్ని ఆఫ్‌లైన్‌లో మార్చండి.|కోడ్ చేయాల్సిన సందేశం|మార్చు|SOS నమూనా వాడు|మోర్స్ చూడడానికి సందేశాన్ని మార్చండి.|మోర్స్ కాపీ|ధ్వని వినిపించు|మోర్స్‌లో లాటిన్ అక్షరాలు, సంఖ్యలు ఉపయోగించబడతాయి. చుక్క చిన్నది, గీత పొడవైనది.|Beacon వ్యక్తిగత భద్రత నమూనా; స్థానిక అత్యవసర సేవలకు ప్రత్యామ్నాయం కాదు.|WASM ఈ బ్రౌజర్‌లో SOS కౌంట్‌డౌన్ నడుపుతుంది."],
+      ["ur", "آپ کی ذاتی حفاظت کی جگہ|مدد ایک ٹیپ کے فاصلے پر|SOS شروع کریں، مقام بانٹیں اور قابلِ اعتماد لوگوں کو قریب رکھیں۔ آپ کی معلومات اسی آلے پر رہتی ہیں۔|ہنگامی SOS|الٹی گنتی شروع کریں؛ مورس پیغام چلے گا۔|ذاتی|شروع کرنے کے لیے ٹیپ کریں|کوئی انتباہ فعال نہیں۔|الٹی گنتی منسوخ کریں|SOS پیغام بانٹیں|ہنگامی خدمت کو کال کریں|صرف ڈیمو:|یہ نمونہ ہنگامی خدمات سے رابطہ نہیں کرتا اور خودکار انتباہ نہیں بھیجتا۔ گنتی کے بعد پیغام بانٹنے کا فیصلہ آپ کریں۔|قابلِ اعتماد رابطے|صرف اسی براؤزر میں محفوظ۔|نام|فون نمبر|شامل کریں|فوری استعمال کے لیے قابلِ اعتماد شخص شامل کریں۔|حفاظتی جانچ|خود کو بتائیں کہ آپ خیریت سے ہیں۔|میں خیریت سے ہوں|میرا مقام|صرف آپ کے کہنے پر استعمال ہوتا ہے۔|مقام نہیں بانٹا گیا|ضرورت پر مقام حاصل کریں۔|مقام حاصل کریں|لنک نقل کریں|مورس پیغام|ہنگامی پیغام آف لائن تبدیل کریں۔|کوڈ کرنے کا پیغام|تبدیل کریں|SOS نمونہ استعمال کریں|مورس دیکھنے کے لیے پیغام تبدیل کریں۔|مورس نقل کریں|آواز چلائیں|مورس میں لاطینی حروف اور اعداد استعمال ہوتے ہیں۔ نقطے چھوٹے، ڈیش لمبے۔|Beacon ذاتی حفاظت کا نمونہ ہے، مقامی ہنگامی خدمات کا متبادل نہیں۔|WASM اس براؤزر میں SOS الٹی گنتی چلاتا ہے۔"]
+    ];
+    const translations = Object.fromEntries(languageRows.map(([code, values]) => {
+      const entries = values.split("|");
+      if (entries.length !== languageKeys.length) {
+        throw new Error(`Invalid translation row for ${code}: ${entries.length}`);
+      }
+      return [code, Object.fromEntries(languageKeys.map((key, index) => [key, entries[index]]))];
+    }));
+    const accountKeys = [
+      "title", "notice", "email", "saved", "signedIn", "continue", "signOut",
+      "edit", "delete", "save", "close", "cancel", "storageError", "confirmDelete"
+    ];
+    const accountRows = [
+      ["en", "Local demo account|Demo profile only. No password, identity verification, or cloud sync. Profile data stays in this browser.|Email address|Profile saved on this browser.|Signed in on this device.|Continue on this device|Sign out|Edit profile|Delete local profile|Save profile|Close|Cancel|Could not save your profile in this browser.|Delete this local profile from this browser?"],
+      ["as", "স্থানীয় ডেমো একাউণ্ট|কেৱল ডেমো প্ৰ'ফাইল। পাছৱৰ্ড, পৰিচয় পৰীক্ষা বা ক্লাউড ছিংক নাই। প্ৰ'ফাইলৰ তথ্য এই ব্ৰাউজাৰত থাকে।|ইমেইল ঠিকনা|প্ৰ'ফাইল এই ব্ৰাউজাৰত সংৰক্ষিত।|এই যন্ত্ৰত ছাইন ইন কৰা হৈছে।|এই যন্ত্ৰত আগবাঢ়ক|ছাইন আউট|প্ৰ'ফাইল সম্পাদনা|স্থানীয় প্ৰ'ফাইল মচক|প্ৰ'ফাইল সংৰক্ষণ|বন্ধ কৰক|বাতিল|এই ব্ৰাউজাৰত প্ৰ'ফাইল সংৰক্ষণ কৰিব পৰা নগ'ল।|এই ব্ৰাউজাৰৰ পৰা স্থানীয় প্ৰ'ফাইল মচিবনে?"],
+      ["bn", "স্থানীয় ডেমো অ্যাকাউন্ট|শুধু ডেমো প্রোফাইল। পাসওয়ার্ড, পরিচয় যাচাই বা ক্লাউড সিঙ্ক নেই। প্রোফাইলের তথ্য এই ব্রাউজারেই থাকে।|ইমেইল ঠিকানা|প্রোফাইল এই ব্রাউজারে সংরক্ষিত।|এই ডিভাইসে সাইন ইন করা হয়েছে।|এই ডিভাইসে চালিয়ে যান|সাইন আউট|প্রোফাইল সম্পাদনা|স্থানীয় প্রোফাইল মুছুন|প্রোফাইল সংরক্ষণ|বন্ধ করুন|বাতিল|এই ব্রাউজারে প্রোফাইল সংরক্ষণ করা যায়নি।|এই ব্রাউজার থেকে স্থানীয় প্রোফাইল মুছবেন?"],
+      ["brx", "थाखानाय डेमो एकाउन्ट|डेमो प्रोफाइल खालि। पासवर्ड, सुथाइ थियारि आरो क्लाउड सिंक गैया। प्रोफाइल फोरमायथिहा बे ब्राउजरआव थायो।|इमेल ठेगाना|प्रोफाइल बे ब्राउजरआव थाखाय।|बे डिभाइसआव साइन इन खालामबाय।|बे डिभाइसआव सालाय लां|साइन आउट|प्रोफाइल सुजु|थाखानाय प्रोफाइल खोमोर|प्रोफाइल थिना|बन्द खालाम|नेवसि|बे ब्राउजरआव प्रोफाइल थिना होनो हायाखै।|बे ब्राउजर निफ्राय थाखानाय प्रोफाइल खोमोरनो सायख' नामा?"],
+      ["doi", "स्थानीय डेमो खाता|सिर्फ डेमो प्रोफाइल। पासवर्ड, पहचान जांच ते क्लाउड सिंक नेईं। जानकारी इस ब्राउज़र च ऐ।|ईमेल पता|प्रोफाइल इस ब्राउज़र च बची गेआ।|इस डिवाइस पर साइन इन ऐ।|इस डिवाइस पर जारी रक्खो|साइन आउट|प्रोफाइल बदलो|स्थानीय प्रोफाइल मिटाओ|प्रोफाइल बचाओ|बंद करो|रद्द करो|प्रोफाइल इस ब्राउज़र च बची नेईं।|इस ब्राउज़र थमां स्थानीय प्रोफाइल मिटानी ऐ?"],
+      ["gu", "સ્થાનિક ડેમો એકાઉન્ટ|માત્ર ડેમો પ્રોફાઇલ. પાસવર્ડ, ઓળખ ચકાસણી કે ક્લાઉડ સિંક નથી. પ્રોફાઇલની માહિતી આ બ્રાઉઝરમાં જ રહે છે.|ઇમેઇલ સરનામું|પ્રોફાઇલ આ બ્રાઉઝરમાં સાચવાઈ.|આ ઉપકરણ પર સાઇન ઇન કર્યું છે.|આ ઉપકરણ પર ચાલુ રાખો|સાઇન આઉટ|પ્રોફાઇલ સંપાદિત કરો|સ્થાનિક પ્રોફાઇલ કાઢી નાખો|પ્રોફાઇલ સાચવો|બંધ કરો|રદ કરો|આ બ્રાઉઝરમાં પ્રોફાઇલ સાચવી શકાઈ નહીં.|આ બ્રાઉઝરમાંથી સ્થાનિક પ્રોફાઇલ કાઢી નાખવી છે?"],
+      ["hi", "स्थानीय डेमो खाता|केवल डेमो प्रोफ़ाइल। पासवर्ड, पहचान सत्यापन या क्लाउड सिंक नहीं है। प्रोफ़ाइल की जानकारी इसी ब्राउज़र में रहती है।|ईमेल पता|प्रोफ़ाइल इस ब्राउज़र में सहेजी गई।|इस डिवाइस पर साइन इन हैं।|इस डिवाइस पर जारी रखें|साइन आउट|प्रोफ़ाइल संपादित करें|स्थानीय प्रोफ़ाइल हटाएँ|प्रोफ़ाइल सहेजें|बंद करें|रद्द करें|इस ब्राउज़र में प्रोफ़ाइल सहेजी नहीं जा सकी।|इस ब्राउज़र से स्थानीय प्रोफ़ाइल हटाएँ?"],
+      ["kn", "ಸ್ಥಳೀಯ ಡೆಮೊ ಖಾತೆ|ಡೆಮೊ ಪ್ರೊಫೈಲ್ ಮಾತ್ರ. ಪಾಸ್‌ವರ್ಡ್, ಗುರುತು ಪರಿಶೀಲನೆ ಅಥವಾ ಕ್ಲೌಡ್ ಸಿಂಕ್ ಇಲ್ಲ. ಪ್ರೊಫೈಲ್ ಮಾಹಿತಿ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ.|ಇಮೇಲ್ ವಿಳಾಸ|ಪ್ರೊಫೈಲ್ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.|ಈ ಸಾಧನದಲ್ಲಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ.|ಈ ಸಾಧನದಲ್ಲಿ ಮುಂದುವರಿಸಿ|ಸೈನ್ ಔಟ್|ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ|ಸ್ಥಳೀಯ ಪ್ರೊಫೈಲ್ ಅಳಿಸಿ|ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ|ಮುಚ್ಚಿ|ರದ್ದುಮಾಡಿ|ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ.|ಈ ಬ್ರೌಸರ್‌ನಿಂದ ಸ್ಥಳೀಯ ಪ್ರೊಫೈಲ್ ಅಳಿಸಬೇಕೆ?"],
+      ["ks", "مقٲمی ڈیمو کھاتہٕ|صرف ڈیمو پروفایل۔ پاس ورڈ، شناخت تصدیق تہٕ کلاؤڈ سنک چھُنہٕ۔ پروفایل معلومات یتھ براؤزرَس منز تھٲوِو۔|ای میل پتہٕ|پروفایل چھُ یتھ براؤزرَس منز محفوظ۔|تُہۍ چھِو یتھ ڈیوائسَس پؠٹھ سائن اِن۔|یتھ ڈیوائسَس پؠٹھ جاری تھٲوِو|سائن آؤٹ|پروفایل تبدیل کٔرِو|مقٲمی پروفایل مِٹٲوِو|پروفایل محفوظ کٔرِو|بند کٔرِو|منسوخ کٔرِو|پروفایل یتھ براؤزرَس منز محفوظ چھُنہٕ گوٚو۔|مقٲمی پروفایل یتھ براؤزرَس پؠٹھ مِٹٲوِو؟"],
+      ["kok", "स्थानिक डेमो खातें|फकत डेमो प्रोफायल. पासवर्ड, वळख तपासणी वा क्लावड सिंक ना. प्रोफायल म्हायती ह्या ब्राउझरांत रावता.|इमेल नामो|प्रोफायल ह्या ब्राउझरांत सांबाळिल्लें.|ह्या साधनांत साइन इन जाला.|ह्या साधनांत चालू दवरात|साइन आउट|प्रोफायल संपादन|स्थानिक प्रोफायल काडात|प्रोफायल सांबाळात|बंद करात|रद्द करात|प्रोफायल ह्या ब्राउझरांत सांबाळपाक जालें ना.|ह्या ब्राउझरांतलें स्थानिक प्रोफायल काडचें?"],
+      ["mai", "स्थानीय डेमो खाता|केवल डेमो प्रोफाइल। पासवर्ड, पहचान जाँच वा क्लाउड सिंक नहि। प्रोफाइलक जानकारी एहि ब्राउजरमे रहैत अछि।|ईमेल पता|प्रोफाइल एहि ब्राउजरमे सुरक्षित।|एहि उपकरण पर साइन इन छी।|एहि उपकरण पर जारी राखू|साइन आउट|प्रोफाइल संपादित करू|स्थानीय प्रोफाइल हटाउ|प्रोफाइल सुरक्षित करू|बंद करू|रद्द करू|एहि ब्राउजरमे प्रोफाइल सुरक्षित नहि भ सकल।|एहि ब्राउजरसँ स्थानीय प्रोफाइल हटाबी?"],
+      ["ml", "പ്രാദേശിക ഡെമോ അക്കൗണ്ട്|ഡെമോ പ്രൊഫൈൽ മാത്രം. പാസ്‌വേഡോ തിരിച്ചറിയൽ പരിശോധനയോ ക്ലൗഡ് സമന്വയമോ ഇല്ല. പ്രൊഫൈൽ വിവരങ്ങൾ ഈ ബ്രൗസറിൽ തന്നെ.|ഇമെയിൽ വിലാസം|പ്രൊഫൈൽ ഈ ബ്രൗസറിൽ സംരക്ഷിച്ചു.|ഈ ഉപകരണത്തിൽ സൈൻ ഇൻ ചെയ്തു.|ഈ ഉപകരണത്തിൽ തുടരുക|സൈൻ ഔട്ട്|പ്രൊഫൈൽ തിരുത്തുക|പ്രാദേശിക പ്രൊഫൈൽ ഇല്ലാതാക്കുക|പ്രൊഫൈൽ സംരക്ഷിക്കുക|അടയ്ക്കുക|റദ്ദാക്കുക|ഈ ബ്രൗസറിൽ പ്രൊഫൈൽ സംരക്ഷിക്കാനായില്ല.|ഈ ബ്രൗസറിൽ നിന്ന് പ്രാദേശിക പ്രൊഫൈൽ ഇല്ലാതാക്കണോ?"],
+      ["mni", "লোকেল ডেমো একাউন্ট|ডেমো প্রোফাইল খক্তনি। পাসওয়ার্ড, আইডেনটিটি ভেরিফিকেশন অমসুং ক্লাউড সিংক লৈতে। প্রোফাইল ডাটা মসী ব্রাউজরদা খক্তা লৈ।|ইমেল এড্রেস|প্রোফাইল মসী ব্রাউজরদা সেভ তৌরে।|মসী ডিভাইসতা সাইন ইন তৌরে।|মসী ডিভাইসতা মখা চল্লু|সাইন আউট|প্রোফাইল এডিট তৌ|লোকেল প্রোফাইল লোথোকউ|প্রোফাইল সেভ তৌ|লৌথোকউ|ক্যান্সেল তৌ|মসী ব্রাউজরদা প্রোফাইল সেভ তৌবা ঙমদে।|মসী ব্রাউজরদগী লোকেল প্রোফাইল লোথোকপা পাম্বরা?"],
+      ["mr", "स्थानिक डेमो खाते|फक्त डेमो प्रोफाइल. पासवर्ड, ओळख पडताळणी किंवा क्लाउड सिंक नाही. प्रोफाइलची माहिती याच ब्राउझरमध्ये राहते.|ईमेल पत्ता|प्रोफाइल या ब्राउझरमध्ये जतन केले.|या उपकरणावर साइन इन केले आहे.|या उपकरणावर पुढे जा|साइन आउट|प्रोफाइल संपादित करा|स्थानिक प्रोफाइल हटवा|प्रोफाइल जतन करा|बंद करा|रद्द करा|या ब्राउझरमध्ये प्रोफाइल जतन करता आले नाही.|या ब्राउझरमधून स्थानिक प्रोफाइल हटवायचे?"],
+      ["ne", "स्थानीय डेमो खाता|डेमो प्रोफाइल मात्र। पासवर्ड, पहिचान प्रमाणीकरण वा क्लाउड सिंक छैन। प्रोफाइल जानकारी यही ब्राउजरमा रहन्छ।|इमेल ठेगाना|प्रोफाइल यस ब्राउजरमा सुरक्षित।|यस उपकरणमा साइन इन हुनुहुन्छ।|यस उपकरणमा जारी राख्नुहोस्|साइन आउट|प्रोफाइल सम्पादन|स्थानीय प्रोफाइल मेटाउनुहोस्|प्रोफाइल सुरक्षित गर्नुहोस्|बन्द गर्नुहोस्|रद्द गर्नुहोस्|यस ब्राउजरमा प्रोफाइल सुरक्षित गर्न सकिएन।|यस ब्राउजरबाट स्थानीय प्रोफाइल मेटाउने?"],
+      ["or", "ସ୍ଥାନୀୟ ଡେମୋ ଆକାଉଣ୍ଟ|କେବଳ ଡେମୋ ପ୍ରୋଫାଇଲ୍। ପାସୱାର୍ଡ, ପରିଚୟ ଯାଞ୍ଚ କିମ୍ବା କ୍ଲାଉଡ୍ ସିଙ୍କ୍ ନାହିଁ। ପ୍ରୋଫାଇଲ୍ ତଥ୍ୟ ଏହି ବ୍ରାଉଜରରେ ରହେ।|ଇମେଲ୍ ଠିକଣା|ପ୍ରୋଫାଇଲ୍ ଏହି ବ୍ରାଉଜରରେ ସଞ୍ଚିତ।|ଏହି ଉପକରଣରେ ସାଇନ୍ ଇନ୍ ହୋଇଛି।|ଏହି ଉପକରଣରେ ଜାରି ରଖନ୍ତୁ|ସାଇନ୍ ଆଉଟ୍|ପ୍ରୋଫାଇଲ୍ ସମ୍ପାଦନ|ସ୍ଥାନୀୟ ପ୍ରୋଫାଇଲ୍ ଡିଲିଟ୍|ପ୍ରୋଫାଇଲ୍ ସଞ୍ଚୟ|ବନ୍ଦ|ବାତିଲ|ଏହି ବ୍ରାଉଜରରେ ପ୍ରୋଫାଇଲ୍ ସଞ୍ଚୟ ହେଲା ନାହିଁ।|ଏହି ବ୍ରାଉଜରରୁ ସ୍ଥାନୀୟ ପ୍ରୋଫାଇଲ୍ ଡିଲିଟ୍ କରିବେ?"],
+      ["pa", "ਸਥਾਨਕ ਡੈਮੋ ਖਾਤਾ|ਸਿਰਫ਼ ਡੈਮੋ ਪ੍ਰੋਫ਼ਾਈਲ। ਪਾਸਵਰਡ, ਪਛਾਣ ਦੀ ਜਾਂਚ ਜਾਂ ਕਲਾਊਡ ਸਿੰਕ ਨਹੀਂ। ਪ੍ਰੋਫ਼ਾਈਲ ਜਾਣਕਾਰੀ ਇਸੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ।|ਈਮੇਲ ਪਤਾ|ਪ੍ਰੋਫ਼ਾਈਲ ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸੰਭਾਲੀ ਗਈ।|ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਸਾਈਨ ਇਨ ਹੋ।|ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਜਾਰੀ ਰੱਖੋ|ਸਾਈਨ ਆਉਟ|ਪ੍ਰੋਫ਼ਾਈਲ ਸੋਧੋ|ਸਥਾਨਕ ਪ੍ਰੋਫ਼ਾਈਲ ਮਿਟਾਓ|ਪ੍ਰੋਫ਼ਾਈਲ ਸੰਭਾਲੋ|ਬੰਦ ਕਰੋ|ਰੱਦ ਕਰੋ|ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਪ੍ਰੋਫ਼ਾਈਲ ਸੰਭਾਲੀ ਨਹੀਂ ਜਾ ਸਕੀ।|ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਤੋਂ ਸਥਾਨਕ ਪ੍ਰੋਫ਼ਾਈਲ ਮਿਟਾਉਣੀ ਹੈ?"],
+      ["sa", "स्थानिकं प्रदर्शनखातम्|प्रदर्शनप्रोफाइल् एव। गुप्तशब्दः, परिचयपरीक्षा, मेघसमन्वयश्च नास्ति। प्रोफाइल् सूचना अस्मिन् ब्राउजरे तिष्ठति।|विद्युत्पत्रसङ्केतः|प्रोफाइल् अस्मिन् ब्राउजरे सुरक्षितम्।|भवान् अस्मिन् उपकरणे प्रवेशितः।|अस्मिन् उपकरणे अनुवर्तताम्|निर्गच्छतु|प्रोफाइल् सम्पादयतु|स्थानिकं प्रोफाइल् अपाकुरुत|प्रोफाइल् रक्षतु|पिधत्ताम्|निरस्यताम्|अस्मिन् ब्राउजरे प्रोफाइल् रक्षितुं न शक्यम्।|अस्मात् ब्राउजरात् स्थानिकं प्रोफाइल् अपाकर्तुम् इच्छति?"],
+      ["sat", "लोकल डेमो खाता|डेमो प्रोफाइल खक्ती। पासवर्ड, पहचाव जांच आर क्लाउड सिंक बानुक्। प्रोफाइल रेयाक् ला़य सांचाव रेयाक् ब्राउजर रे।|ईमेल ठिकाना|प्रोफाइल नोवा ब्राउजर रे सांचाव एना।|आम नोवा डिभाइस रे साइन इन मेना।|नोवा डिभाइस रे लेताड़ मे|साइन आउट|प्रोफाइल बदली|लोकल प्रोफाइल मेटा|प्रोफाइल सांचाव|बोंदो|रद्|नोवा ब्राउजर रे प्रोफाइल सांचाव बाय होचो लेना।|नोवा ब्राउजर खोन लोकल प्रोफाइल मेटा?"],
+      ["sd", "مقامي ڊيمو اڪائونٽ|صرف ڊيمو پروفائل. پاسورڊ، سڃاڻپ جي تصديق يا ڪلائوڊ سنڪ ناهي. پروفائل جي ڄاڻ هن برائوزر ۾ رهي ٿي.|اي ميل پتو|پروفائل هن برائوزر ۾ محفوظ.|هن ڊوائيس تي سائن ان ٿيل.|هن ڊوائيس تي جاري رکو|سائن آئوٽ|پروفائل تبديل ڪريو|مقامي پروفائل ختم ڪريو|پروفائل محفوظ ڪريو|بند ڪريو|رد ڪريو|هن برائوزر ۾ پروفائل محفوظ نه ٿي سگهيو.|هن برائوزر مان مقامي پروفائل ختم ڪرڻو آهي؟"],
+      ["ta", "உள்ளக டெமோ கணக்கு|டெமோ சுயவிவரம் மட்டும். கடவுச்சொல், அடையாளச் சரிபார்ப்பு அல்லது மேக ஒத்திசைவு இல்லை. சுயவிவரத் தகவல் இந்த உலாவியிலேயே இருக்கும்.|மின்னஞ்சல் முகவரி|சுயவிவரம் இந்த உலாவியில் சேமிக்கப்பட்டது.|இந்தச் சாதனத்தில் உள்நுழைந்துள்ளீர்கள்.|இந்தச் சாதனத்தில் தொடரவும்|வெளியேறு|சுயவிவரத்தைத் திருத்து|உள்ளக சுயவிவரத்தை நீக்கு|சுயவிவரத்தைச் சேமி|மூடு|ரத்து செய்|இந்த உலாவியில் சுயவிவரத்தைச் சேமிக்க முடியவில்லை.|இந்த உலாவியிலிருந்து உள்ளக சுயவிவரத்தை நீக்கவா?"],
+      ["te", "స్థానిక డెమో ఖాతా|డెమో ప్రొఫైల్ మాత్రమే. పాస్‌వర్డ్, గుర్తింపు ధృవీకరణ లేదా క్లౌడ్ సింక్ లేదు. ప్రొఫైల్ సమాచారం ఈ బ్రౌజర్‌లోనే ఉంటుంది.|ఇమెయిల్ చిరునామా|ప్రొఫైల్ ఈ బ్రౌజర్‌లో భద్రపరచబడింది.|ఈ పరికరంలో సైన్ ఇన్ అయ్యారు.|ఈ పరికరంలో కొనసాగండి|సైన్ అవుట్|ప్రొఫైల్ సవరించండి|స్థానిక ప్రొఫైల్ తొలగించండి|ప్రొఫైల్ భద్రపరచండి|మూసివేయండి|రద్దు చేయండి|ఈ బ్రౌజర్‌లో ప్రొఫైల్‌ను భద్రపరచలేకపోయాం.|ఈ బ్రౌజర్ నుండి స్థానిక ప్రొఫైల్‌ను తొలగించాలా?"],
+      ["ur", "مقامی ڈیمو اکاؤنٹ|صرف ڈیمو پروفائل۔ پاس ورڈ، شناخت کی تصدیق یا کلاؤڈ سنک نہیں۔ پروفائل کی معلومات اسی براؤزر میں رہتی ہیں۔|ای میل پتہ|پروفائل اسی براؤزر میں محفوظ ہے۔|اس آلے پر سائن اِن ہیں۔|اس آلے پر جاری رکھیں|سائن آؤٹ|پروفائل میں ترمیم|مقامی پروفائل حذف کریں|پروفائل محفوظ کریں|بند کریں|منسوخ کریں|اس براؤزر میں پروفائل محفوظ نہیں ہو سکا۔|اس براؤزر سے مقامی پروفائل حذف کریں؟"]
+    ];
+    const accountTranslations = Object.fromEntries(accountRows.map(([code, values]) => {
+      const entries = values.split("|");
+      if (entries.length !== accountKeys.length) {
+        throw new Error(`Invalid account translation row for ${code}: ${entries.length}`);
+      }
+      return [code, Object.fromEntries(accountKeys.map((key, index) => [key, entries[index]]))];
+    }));
+
+    const wasmBytes = new Uint8Array([
+      0,97,115,109,1,0,0,0,
+      1,6,1,96,1,127,1,127,
+      3,2,1,0,
+      7,8,1,4,116,105,99,107,0,0,
+      10,20,1,18,0,32,0,65,0,74,4,127,32,0,65,1,107,5,65,0,11,11
+    ]);
+
+    const sosButton = document.querySelector("#sosButton");
+    const sosButtonLabel = document.querySelector("#sosButtonLabel");
+    const sosMessage = document.querySelector("#sosMessage");
+    const cancelButton = document.querySelector("#cancelButton");
+    const shareButton = document.querySelector("#shareButton");
+    const locationStatus = document.querySelector("#locationStatus");
+    const locationDetails = document.querySelector("#locationDetails");
+    const copyLocationButton = document.querySelector("#copyLocationButton");
+    const contactsList = document.querySelector("#contactsList");
+    const emptyContacts = document.querySelector("#emptyContacts");
+    const morseInput = document.querySelector("#morseInput");
+    const morseOutput = document.querySelector("#morseOutput");
+    const morseStatus = document.querySelector("#morseStatus");
+    const copyMorseButton = document.querySelector("#copyMorseButton");
+    const playMorseButton = document.querySelector("#playMorseButton");
+    const themeToggle = document.querySelector("#themeToggle");
+    const themeIcon = document.querySelector("#themeIcon");
+    const themeLabel = document.querySelector("#themeLabel");
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    const languageSelect = document.querySelector("#languageSelect");
+    const accountButton = document.querySelector("#accountButton");
+    const accountButtonLabel = document.querySelector("#accountButtonLabel");
+    const accountDialog = document.querySelector("#accountDialog");
+    const accountForm = document.querySelector("#accountForm");
+    const accountNameInput = document.querySelector("#accountName");
+    const accountEmailInput = document.querySelector("#accountEmail");
+    const accountError = document.querySelector("#accountError");
+    const accountProfileView = document.querySelector("#accountProfileView");
+    const accountStatus = document.querySelector("#accountStatus");
+    const accountSummary = document.querySelector("#accountSummary");
+    const accountContinue = document.querySelector("#accountContinue");
+    const accountSignOut = document.querySelector("#accountSignOut");
+    const accountEdit = document.querySelector("#accountEdit");
+    const accountDelete = document.querySelector("#accountDelete");
+    const accountSubmit = document.querySelector("#accountSubmit");
+    const accountCancelEdit = document.querySelector("#accountCancelEdit");
+    const toast = document.querySelector("#toast");
+    let currentLanguage = "en";
+    let accountState = { profile: null, signedIn: false };
+    let editingAccountProfile = false;
+    let tickWasm;
+    let remaining = 0;
+    let countdownTimer;
+    let currentLocation = null;
+    let currentMorse = "";
+    let morsePlaying = false;
+    let morseStopRequested = false;
+    let activeMorseOscillator = null;
+    let toastTimer;
+
+    const languageTargets = {
+      introEyebrow: "eyebrow",
+      "page-title": "headline",
+      introCopy: "intro",
+      "sos-title": "sosTitle",
+      sosDescription: "sosDescription",
+      privateTag: "private",
+      sosButtonLabel: "start",
+      sosMessage: "inactive",
+      cancelButton: "cancel",
+      shareButton: "share",
+      callButton: "call",
+      safetyTitle: "safetyTitle",
+      safetyCopy: "safetyCopy",
+      "contacts-title": "contactsTitle",
+      contactsDescription: "contactsDescription",
+      addContactButton: "add",
+      emptyContacts: "empty",
+      "checkin-title": "checkinTitle",
+      checkinStatus: "checkinStatus",
+      checkinButton: "checkinButton",
+      "location-title": "locationTitle",
+      locationDescription: "locationDescription",
+      locationStatus: "notShared",
+      locationDetails: "locationPrompt",
+      locationButton: "getLocation",
+      copyLocationButton: "copyLink",
+      "morse-title": "morseTitle",
+      morseDescription: "morseDescription",
+      morseLabel: "morseLabel",
+      translateMorseButton: "translate",
+      morseTemplateButton: "template",
+      morseStatus: "morseStatus",
+      copyMorseButton: "copyMorse",
+      playMorseButton: "playTone",
+      morseHint: "morseHint",
+      footerDisclaimer: "footerDisclaimer",
+      footerWasm: "footerWasm"
+    };
+    const themeWords = {
+      en: ["Dark", "Light"], as: ["গাঢ়", "পোহৰ"], bn: ["গাঢ়", "হালকা"],
+      brx: ["गोथो", "गोजाम"], doi: ["नेह्मा", "चमकदार"], gu: ["ઘેરો", "હળવો"],
+      hi: ["गहरा", "हल्का"], kn: ["ಗಾಢ", "ಬೆಳಕು"], ks: ["گاہٕر", "روشن"],
+      kok: ["गडद", "उजळ"], mai: ["गाढ़", "हल्का"], ml: ["ഇരുണ്ട", "വെളിച്ചം"],
+      mni: ["অচৌবা", "অথুবা"], mr: ["गडद", "प्रकाश"], ne: ["गाढा", "उज्यालो"],
+      or: ["ଗାଢ଼", "ହାଲୁକା"], pa: ["ਗੂੜ੍ਹਾ", "ਹਲਕਾ"], sa: ["गाढम्", "प्रकाशम्"],
+      sat: ["एरः", "रापुद"], sd: ["اونداهو", "هلڪو"], ta: ["இருள்", "ஒளி"],
+      te: ["చీకటి", "వెలుగు"], ur: ["گہرا", "ہلکا"]
+    };
+    const demoBadgeText = {
+      en: "WebAssembly demo · Made by Nacho",
+      as: "WebAssembly ডেমো · Nacho-ৰ দ্বাৰা",
+      bn: "WebAssembly ডেমো · Nacho-র তৈরি",
+      brx: "WebAssembly डेमो · Nacho जों",
+      doi: "WebAssembly डेमो · Nacho आसेआ",
+      gu: "WebAssembly ડેમો · Nacho દ્વારા",
+      hi: "WebAssembly डेमो · Nacho द्वारा",
+      kn: "WebAssembly ಡೆಮೊ · Nacho ಅವರಿಂದ",
+      ks: "WebAssembly ڈیمو · Nacho طرفہٕ",
+      kok: "WebAssembly डेमो · Nacho कडल्यान",
+      mai: "WebAssembly डेमो · Nacho द्वारा",
+      ml: "WebAssembly ഡെമോ · Nacho ഒരുക്കിയത്",
+      mni: "WebAssembly ডেমো · Nachoনা শেম্বা",
+      mr: "WebAssembly डेमो · Nacho यांनी",
+      ne: "WebAssembly डेमो · Nacho द्वारा",
+      or: "WebAssembly ଡେମୋ · Nacho ଦ୍ୱାରା",
+      pa: "WebAssembly ਡੈਮੋ · Nacho ਵੱਲੋਂ",
+      sa: "WebAssembly प्रदर्शनम् · Nacho द्वारा",
+      sat: "WebAssembly डेमो · Nacho ते",
+      sd: "WebAssembly ڊيمو · Nacho پاران",
+      ta: "WebAssembly செயல்முறை விளக்கம் · Nacho உருவாக்கம்",
+      te: "WebAssembly డెమో · Nacho రూపొందించారు",
+      ur: "WebAssembly ڈیمو · Nacho کی جانب سے"
+    };
+    const morseReadyText = {
+      en: "Message translated on this device.",
+      as: "এই যন্ত্ৰতে বাৰ্তা ৰূপান্তৰিত।",
+      bn: "এই ডিভাইসে বার্তা রূপান্তরিত হয়েছে।",
+      brx: "बे डिभाइसआव संदेसा थिरां जाबाय।",
+      doi: "संदेश इस डिवाइस पर बदली गेआ।",
+      gu: "આ ઉપકરણ પર સંદેશ રૂપાંતરિત થયો.",
+      hi: "इस डिवाइस पर संदेश बदल दिया गया है।",
+      kn: "ಈ ಸಾಧನದಲ್ಲಿ ಸಂದೇಶವನ್ನು ಬದಲಾಯಿಸಲಾಗಿದೆ.",
+      ks: "پیغام چھُ یتھ ڈیوائسَس منز تبدیل۔",
+      kok: "ह्या साधनांत संदेश बदलिल्लो.",
+      mai: "संदेश एहि उपकरण पर बदलल गेल।",
+      ml: "ഈ ഉപകരണത്തിൽ സന്ദേശം മാറ്റി.",
+      mni: "মেসেজ অসিগী ডিভাইসতা ট্রান্সলেট তৌরে।",
+      mr: "या उपकरणावर संदेश बदलला आहे.",
+      ne: "यो उपकरणमा सन्देश बदलियो।",
+      or: "ଏହି ଉପକରଣରେ ସନ୍ଦେଶ ବଦଳାଗଲା।",
+      pa: "ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਸੁਨੇਹਾ ਬਦਲਿਆ ਗਿਆ ਹੈ।",
+      sa: "सन्देशः अस्मिन् उपकरणे परिवर्तितः।",
+      sat: "नोवा डिभाइस रे बाता बदली एना।",
+      sd: "هن ڊوائيس تي پيغام بدلايو ويو.",
+      ta: "இந்தச் சாதனத்தில் செய்தி மாற்றப்பட்டது.",
+      te: "ఈ పరికరంలో సందేశం మార్చబడింది.",
+      ur: "اس آلے پر پیغام تبدیل کر دیا گیا ہے۔"
+    };
+    const sosMessageKeys = ["seconds", "running", "complete", "ready", "canceled"];
+    const sosMessageRows = [
+      ["en", "seconds|SOS countdown started. {n} seconds to cancel.|Countdown complete. Choose whether to share your SOS message.|READY TO SHARE|Countdown canceled. No message was sent."],
+      ["as", "ছেকেণ্ড|SOS সময় গণনা আৰম্ভ। বাতিল কৰিবলৈ {n} ছেকেণ্ড বাকী।|সময় গণনা শেষ। SOS বাৰ্তা ভাগ কৰিব নে নাই বাছি লওক।|ভাগ কৰিবলৈ সাজু|সময় গণনা বাতিল। কোনো বাৰ্তা পঠিওৱা হোৱা নাই।"],
+      ["bn", "সেকেন্ড|SOS কাউন্টডাউন শুরু। বাতিল করতে {n} সেকেন্ড বাকি।|কাউন্টডাউন শেষ। SOS বার্তা ভাগ করবেন কি না বেছে নিন।|ভাগ করার জন্য প্রস্তুত|কাউন্টডাউন বাতিল। কোনো বার্তা পাঠানো হয়নি।"],
+      ["brx", "सेकेण्ड|SOS काउन्टडाउन जागायबाय। नेवसिनो थाखाय {n} सेकेण्ड थायो।|काउन्टडाउन जोबबाय। SOS संदेसा शेयार खालामनो सायख'।|शेयार खालामनो थाखाय खारि|काउन्टडाउन नेवसिजाबाय। जेबो संदेसा होआखै।"],
+      ["doi", "सेकंड|SOS गिनती शुरू होई। रद्द करने आस्तै {n} सेकंड बाकी।|गिनती पूरी। SOS संदेश सांझा करना चुनो।|सांझा करने आस्तै तैयार|गिनती रद्द। कोई संदेश नेईं भेजेआ गेआ।"],
+      ["gu", "સેકન્ડ|SOS ગણતરી શરૂ થઈ. રદ કરવા {n} સેકન્ડ બાકી.|ગણતરી પૂર્ણ. SOS સંદેશ વહેંચવો કે નહીં તે પસંદ કરો.|વહેંચવા તૈયાર|ગણતરી રદ. કોઈ સંદેશ મોકલાયો નથી."],
+      ["hi", "सेकंड|SOS उलटी गिनती शुरू। रद्द करने के लिए {n} सेकंड बाकी।|उलटी गिनती पूरी। SOS संदेश साझा करना चुनें।|साझा करने के लिए तैयार|उलटी गिनती रद्द। कोई संदेश नहीं भेजा गया।"],
+      ["kn", "ಸೆಕೆಂಡು|SOS ಕೌಂಟ್‌ಡೌನ್ ಪ್ರಾರಂಭವಾಗಿದೆ. ರದ್ದುಮಾಡಲು {n} ಸೆಕೆಂಡು ಬಾಕಿ.|ಕೌಂಟ್‌ಡೌನ್ ಪೂರ್ಣ. SOS ಸಂದೇಶ ಹಂಚಬೇಕೇ ಎಂದು ಆಯ್ಕೆಮಾಡಿ.|ಹಂಚಲು ಸಿದ್ಧ|ಕೌಂಟ್‌ಡೌನ್ ರದ್ದು. ಯಾವುದೇ ಸಂದೇಶ ಕಳುಹಿಸಿಲ್ಲ."],
+      ["ks", "سیکنڈ|SOS کاؤنٹ ڈاؤن شروع۔ بند کرنہٕ باپت {n} سیکنڈ باقی۔|کاؤنٹ ڈاؤن ختم۔ SOS پیغام شیئر کرنُک فیصلہٕ کٔرِو۔|شیئر کرنہٕ خٲطرٕ تیار|کاؤنٹ ڈاؤن بند۔ کانٛہہ پیغام نہٕ گوٚو۔"],
+      ["kok", "सेकंद|SOS उलटी गणती सुरू. रद्द करपाक {n} सेकंद उरल्यात.|उलटी गणती सोंपली. SOS संदेश वाटप तुमी निवडात.|वाटपाक तयार|उलटी गणती रद्द. संदेश धाडिल्लो ना."],
+      ["mai", "सेकेंड|SOS गिनती शुरू। रद्द करबाक लेल {n} सेकेंड बाकी।|गिनती पूरा। SOS संदेश साझा करब चुनू।|साझा करबाक लेल तैयार|गिनती रद्द। कोनो संदेश नहि पठाओल गेल।"],
+      ["ml", "സെക്കൻഡ്|SOS എണ്ണൽ തുടങ്ങി. റദ്ദാക്കാൻ {n} സെക്കൻഡ് ബാക്കി.|എണ്ണൽ പൂർത്തിയായി. SOS സന്ദേശം പങ്കിടണോ എന്ന് തിരഞ്ഞെടുക്കുക.|പങ്കിടാൻ തയ്യാറാണ്|എണ്ണൽ റദ്ദാക്കി. സന്ദേശം അയച്ചിട്ടില്ല."],
+      ["mni", "সেকেণ্ড|SOS কাউন্টডাউন হৌরে। ক্যান্সেল তৌনবা {n} সেকেণ্ড লৈরে।|কাউন্টডাউন লোইরে। SOS মেসেজ শেয়ার তৌবা খল্লো।|শেয়ার তৌনবা রেডি|কাউন্টডাউন ক্যান্সেল তৌরে। মেসেজ অমত্তা থাদে।"],
+      ["mr", "सेकंद|SOS उलटी गिनती सुरू. रद्द करण्यासाठी {n} सेकंद बाकी.|उलटी गिनती पूर्ण. SOS संदेश शेअर करायचा ते निवडा.|शेअर करण्यास तयार|उलटी गिनती रद्द. कोणताही संदेश पाठवला नाही."],
+      ["ne", "सेकेन्ड|SOS गन्ती सुरु भयो। रद्द गर्न {n} सेकेन्ड बाँकी।|गन्ती पूरा भयो। SOS सन्देश साझा गर्ने निर्णय गर्नुहोस्।|साझा गर्न तयार|गन्ती रद्द भयो। कुनै सन्देश पठाइएन।"],
+      ["or", "ସେକେଣ୍ଡ|SOS ଗଣନା ଆରମ୍ଭ। ବାତିଲ ପାଇଁ {n} ସେକେଣ୍ଡ ବାକି।|ଗଣନା ଶେଷ। SOS ସନ୍ଦେଶ ବାଣ୍ଟିବେ କି ନାହିଁ ବାଛନ୍ତୁ।|ବାଣ୍ଟିବାକୁ ପ୍ରସ୍ତୁତ|ଗଣନା ବାତିଲ। କୌଣସି ସନ୍ଦେଶ ପଠାଯାଇନାହିଁ।"],
+      ["pa", "ਸਕਿੰਟ|SOS ਗਿਣਤੀ ਸ਼ੁਰੂ। ਰੱਦ ਕਰਨ ਲਈ {n} ਸਕਿੰਟ ਬਾਕੀ।|ਗਿਣਤੀ ਪੂਰੀ। ਚੁਣੋ ਕਿ SOS ਸੁਨੇਹਾ ਸਾਂਝਾ ਕਰਨਾ ਹੈ ਜਾਂ ਨਹੀਂ।|ਸਾਂਝਾ ਕਰਨ ਲਈ ਤਿਆਰ|ਗਿਣਤੀ ਰੱਦ। ਕੋਈ ਸੁਨੇਹਾ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।"],
+      ["sa", "क्षणाः|SOS गणना आरब्धा। निरसनाय {n} क्षणाः अवशिष्टाः।|गणना पूर्णा। SOS सन्देशवितरणं चिनुत।|वितरणाय सिद्धम्|गणना निरस्ता। सन्देशः न प्रेषितः।"],
+      ["sat", "सेकेण्ड|SOS काउन्टडाउन एहोब एना। रद् ला़गित् {n} सेकेण्ड ताहेंना।|काउन्टडाउन चाबा एना। SOS बाता शेयर एम् मे।|शेयर ला़गित् रेडी|काउन्टडाउन रद् एना। जाहान बाता कुल बानुक्।"],
+      ["sd", "سيڪنڊ|SOS ڳڻپ شروع ٿي. رد ڪرڻ لاءِ {n} سيڪنڊ باقي.|ڳڻپ مڪمل. چونڊيو ته SOS پيغام ونڊڻو آهي يا نه.|ونڊڻ لاءِ تيار|ڳڻپ رد. ڪو پيغام نه موڪليو ويو."],
+      ["ta", "விநாடிகள்|SOS கவுண்ட்டவுன் தொடங்கியது. ரத்துசெய்ய {n} விநாடிகள் உள்ளன.|கவுண்ட்டவுன் முடிந்தது. SOS செய்தியைப் பகிர வேண்டுமா எனத் தேர்ந்தெடுக்கவும்.|பகிரத் தயார்|கவுண்ட்டவுன் ரத்துசெய்யப்பட்டது. செய்தி அனுப்பப்படவில்லை."],
+      ["te", "సెకన్లు|SOS కౌంట్‌డౌన్ ప్రారంభమైంది. రద్దు చేయడానికి {n} సెకన్లు ఉన్నాయి.|కౌంట్‌డౌన్ పూర్తయింది. SOS సందేశాన్ని పంచుకోవాలో ఎంచుకోండి.|పంచుకోవడానికి సిద్ధం|కౌంట్‌డౌన్ రద్దు. సందేశం పంపబడలేదు."],
+      ["ur", "سیکنڈ|SOS الٹی گنتی شروع۔ منسوخ کرنے کے لیے {n} سیکنڈ باقی۔|گنتی مکمل۔ SOS پیغام بانٹنے کا انتخاب کریں۔|بانٹنے کے لیے تیار|گنتی منسوخ۔ کوئی پیغام نہیں بھیجا گیا۔"]
+    ];
+    const sosMessages = Object.fromEntries(sosMessageRows.map(([code, values]) => {
+      const entries = values.split("|");
+      if (entries.length !== sosMessageKeys.length) {
+        throw new Error(`Invalid SOS translation row for ${code}: ${entries.length}`);
+      }
+      return [code, Object.fromEntries(sosMessageKeys.map((key, index) => [key, entries[index]]))];
+    }));
+    const sosAlertText = {
+      en: "SOS: I may need help. Please contact me.",
+      as: "SOS: মোক সহায়ৰ প্ৰয়োজন হ’ব পাৰে। অনুগ্ৰহ কৰি মোৰ সৈতে যোগাযোগ কৰক।",
+      bn: "SOS: আমার সাহায্য লাগতে পারে। অনুগ্রহ করে আমার সঙ্গে যোগাযোগ করুন।",
+      brx: "SOS: आंहा हेफाजाबनि गोनांथि जानो हागौ। आंहा फोन खालाम।",
+      doi: "SOS: मिगी मदद लोड़चदी होई सकदी ऐ। कृपया मेरे कन्नै संपर्क करो।",
+      gu: "SOS: મને મદદની જરૂર પડી શકે છે. કૃપા કરીને મારો સંપર્ક કરો.",
+      hi: "SOS: मुझे मदद की ज़रूरत हो सकती है। कृपया मुझसे संपर्क करें।",
+      kn: "SOS: ನನಗೆ ಸಹಾಯ ಬೇಕಾಗಬಹುದು. ದಯವಿಟ್ಟು ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+      ks: "SOS: مےٚ مددُک ضٔروٗرت گژھِ ہؠکہٕ۔ مہربٲنی کٔرِتھ میون رابطہٕ کٔرِو۔",
+      kok: "SOS: mhaka madat zai mhaka. Maiger mhaka sampark korat.",
+      mai: "SOS: हमरा मददक जरूरत भऽ सकैत अछि। कृपया हमरा सँ संपर्क करू।",
+      ml: "SOS: എനിക്ക് സഹായം ആവശ്യമായി വരാം. ദയവായി എന്നെ ബന്ധപ്പെടുക.",
+      mni: "SOS: ঐগী মতমদা মতেং পাম্বা যাই। চানবিদুনা ঐবু পাউ ফাওবিয়ু।",
+      mr: "SOS: मला मदतीची गरज भासू शकते. कृपया माझ्याशी संपर्क साधा.",
+      ne: "SOS: मलाई मद्दत चाहिन सक्छ। कृपया मलाई सम्पर्क गर्नुहोस्।",
+      or: "SOS: ମୋତେ ସାହାଯ୍ୟ ଦରକାର ହୋଇପାରେ। ଦୟାକରି ମୋ ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।",
+      pa: "SOS: ਮੈਨੂੰ ਮਦਦ ਦੀ ਲੋੜ ਪੈ ਸਕਦੀ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੇ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।",
+      sa: "SOS: मह्यं साहाय्यस्य आवश्यकता भवेत्। कृपया मया सह सम्पर्कं कुर्वन्तु।",
+      sat: "SOS: इञाक् मदद ला़कती दाड़ेयाक् आ। दाया काते इञ सापड़ाव मे।",
+      sd: "SOS: مون کي مدد جي ضرورت ٿي سگهي ٿي. مهرباني ڪري مون سان رابطو ڪريو.",
+      ta: "SOS: எனக்கு உதவி தேவைப்படலாம். தயவுசெய்து என்னைத் தொடர்புகொள்ளுங்கள்.",
+      te: "SOS: నాకు సహాయం అవసరం కావచ్చు. దయచేసి నన్ను సంప్రదించండి.",
+      ur: "SOS: مجھے مدد کی ضرورت ہو سکتی ہے۔ براہِ کرم مجھ سے رابطہ کریں۔"
+    };
+    const myLocationText = {
+      en: " My location:", as: " মোৰ অৱস্থান:", bn: " আমার অবস্থান:",
+      brx: " आंनि जायगा:", doi: " मेरी थाह्र:", gu: " મારું સ્થાન:",
+      hi: " मेरा स्थान:", kn: " ನನ್ನ ಸ್ಥಳ:", ks: " میون جایہٕ:",
+      kok: " म्हजें स्थान:", mai: " हमर स्थान:", ml: " എന്റെ സ്ഥാനം:",
+      mni: " ঐগী লোকেশন:", mr: " माझे ठिकाण:", ne: " मेरो स्थान:",
+      or: " ମୋ ସ୍ଥାନ:", pa: " ਮੇਰਾ ਟਿਕਾਣਾ:", sa: " मम स्थानम्:",
+      sat: " इञाक् जायगा:", sd: " منهنجو هنڌ:", ta: " எனது இருப்பிடம்:",
+      te: " నా స్థానం:", ur: " میرا مقام:"
+    };
+
+    function applyLanguage(code) {
+      currentLanguage = translations[code] ? code : "en";
+      const dictionary = translations[currentLanguage];
+      const accountCopy = accountTranslations[currentLanguage] || accountTranslations.en;
+      document.documentElement.lang = currentLanguage;
+      document.documentElement.dir = ["ks", "sd", "ur"].includes(currentLanguage) ? "rtl" : "ltr";
+      document.title = `Beacon — ${dictionary.headline}`;
+      document.querySelector("#demoBadge").textContent = demoBadgeText[currentLanguage] || demoBadgeText.en;
+      document.querySelector("#accountTitle").textContent = accountCopy.title;
+      document.querySelector("#accountNotice").textContent = accountCopy.notice;
+      document.querySelector("#accountEmailLabel").textContent = accountCopy.email;
+      document.querySelector("#accountNameLabel").textContent = dictionary.name;
+      document.querySelector("#accountContinue").textContent = accountCopy.continue;
+      document.querySelector("#accountSignOut").textContent = accountCopy.signOut;
+      document.querySelector("#accountEdit").textContent = accountCopy.edit;
+      document.querySelector("#accountDelete").textContent = accountCopy.delete;
+      document.querySelector("#accountSubmit").textContent = accountCopy.save;
+      document.querySelector("#accountClose").textContent = "×";
+      document.querySelector("#accountClose").setAttribute("aria-label", accountCopy.close);
+      document.querySelector("#accountCancelEdit").textContent = accountCopy.cancel;
+      accountButton.setAttribute("aria-label", accountCopy.title);
+      Object.entries(languageTargets).forEach(([id, key]) => {
+        document.getElementById(id).textContent = dictionary[key];
+      });
+      document.querySelector("#contactName").placeholder = dictionary.name;
+      document.querySelector("#contactName").setAttribute("aria-label", dictionary.name);
+      document.querySelector("#contactPhone").placeholder = dictionary.phone;
+      document.querySelector("#contactPhone").setAttribute("aria-label", dictionary.phone);
+      document.querySelector("#contactsList").setAttribute("aria-label", dictionary.contactsTitle);
+      document.querySelector("#morseOutput").setAttribute("aria-label", dictionary.morseTitle);
+      languageSelect.setAttribute("aria-label", languageSelect.selectedOptions[0].textContent);
+      document.querySelector("#languageLabel").textContent = languageSelect.selectedOptions[0].textContent;
+      const words = themeWords[currentLanguage] || themeWords.en;
+      const isDark = document.documentElement.dataset.theme === "dark";
+      themeLabel.textContent = isDark ? words[1] : words[0];
+      themeToggle.setAttribute("aria-label", isDark ? words[1] : words[0]);
+      renderAccount();
+    }
+
+    function sosText(key) {
+      return (sosMessages[currentLanguage] || sosMessages.en)[key];
+    }
+
+    try {
+      const savedLanguage = localStorage.getItem("beacon.language");
+      if (translations[savedLanguage]) languageSelect.value = savedLanguage;
+    } catch {}
+    applyLanguage(languageSelect.value);
+    languageSelect.addEventListener("change", () => {
+      if (countdownTimer) {
+        languageSelect.value = currentLanguage;
+        showToast("Language cannot be changed while the SOS countdown is active.");
+        return;
+      }
+      let saved = false;
+      try {
+        localStorage.setItem("beacon.language", languageSelect.value);
+        saved = true;
+      } catch {
+        showToast("Language changed, but this browser could not save your preference.");
+      }
+      if (saved) {
+        window.location.reload();
+      } else {
+        applyLanguage(languageSelect.value);
+      }
+    });
+
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      document.documentElement.dataset.theme = theme;
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeIcon.textContent = isDark ? "☀" : "☾";
+      const words = themeWords[currentLanguage] || themeWords.en;
+      themeLabel.textContent = isDark ? words[1] : words[0];
+      themeToggle.setAttribute("aria-label", isDark ? words[1] : words[0]);
+      themeColorMeta.setAttribute("content", isDark ? "#111827" : "#f6f7fb");
+    }
+
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    themeToggle.addEventListener("click", () => {
+      const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(theme);
+      try {
+        localStorage.setItem("beacon.theme", theme);
+      } catch {
+        showToast("Theme changed, but it could not be saved in this browser.");
+      }
+    });
+
+    const morseCodes = {
+      A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.",
+      G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..",
+      M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.",
+      S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-",
+      Y: "-.--", Z: "--..",
+      0: "-----", 1: ".----", 2: "..---", 3: "...--", 4: "....-",
+      5: ".....", 6: "-....", 7: "--...", 8: "---..", 9: "----.",
+      ".": ".-.-.-", ",": "--..--", "?": "..--..", "'": ".----.",
+      "!": "-.-.--", "/": "-..-.", "(": "-.--.", ")": "-.--.-",
+      "&": ".-...", ":": "---...", ";": "-.-.-.", "=": "-...-",
+      "+": ".-.-.", "-": "-....-", "_": "..--.-", "\"": ".-..-.",
+      "$": "...-..-", "@": ".--.-."
+    };
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("visible");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2600);
+    }
+
+    function readAccountState() {
+      try {
+        const saved = localStorage.getItem("beacon.account");
+        if (!saved) return { profile: null, signedIn: false };
+        const parsed = JSON.parse(saved);
+        const profile = parsed && parsed.profile;
+        if (profile !== null && profile !== undefined &&
+            (typeof profile.name !== "string" || typeof profile.email !== "string" ||
+             !profile.name.trim() || !profile.email.trim())) {
+          throw new Error("Invalid saved profile.");
+        }
+        return {
+          profile: profile ? { name: profile.name.trim(), email: profile.email.toLowerCase() } : null,
+          signedIn: Boolean(profile && parsed.signedIn === true)
+        };
+      } catch {
+        showToast((accountTranslations[currentLanguage] || accountTranslations.en).storageError);
+        return { profile: null, signedIn: false };
+      }
+    }
+
+    function renderAccount() {
+      const copy = accountTranslations[currentLanguage] || accountTranslations.en;
+      const profile = accountState.profile;
+      const signedIn = Boolean(profile && accountState.signedIn);
+      accountButtonLabel.textContent = signedIn ? profile.name : copy.title;
+      accountButton.setAttribute("aria-label", signedIn ? `${copy.title}: ${profile.name}` : copy.title);
+      accountProfileView.hidden = !profile || editingAccountProfile;
+      accountForm.hidden = Boolean(profile && !editingAccountProfile);
+      accountStatus.textContent = signedIn ? copy.signedIn : copy.saved;
+      accountSummary.textContent = profile ? `${profile.name}\n${profile.email}` : "";
+      accountContinue.hidden = !profile || signedIn;
+      accountSignOut.hidden = !signedIn;
+      accountEdit.hidden = !profile || editingAccountProfile;
+      accountDelete.hidden = !profile || editingAccountProfile;
+      accountCancelEdit.hidden = !editingAccountProfile;
+      accountSubmit.textContent = copy.save;
+      if (!editingAccountProfile) {
+        accountNameInput.value = profile ? profile.name : "";
+        accountEmailInput.value = profile ? profile.email : "";
+      }
+    }
+
+    function persistAccountState(nextState) {
+      try {
+        localStorage.setItem("beacon.account", JSON.stringify(nextState));
+        accountState = nextState;
+        editingAccountProfile = false;
+        accountError.textContent = "";
+        renderAccount();
+        return true;
+      } catch {
+        accountError.textContent = (accountTranslations[currentLanguage] || accountTranslations.en).storageError;
+        return false;
+      }
+    }
+
+    accountButton.addEventListener("click", () => {
+      editingAccountProfile = false;
+      accountError.textContent = "";
+      renderAccount();
+      accountDialog.showModal();
+    });
+    document.querySelector("#accountClose").addEventListener("click", () => accountDialog.close());
+    accountDialog.addEventListener("click", event => {
+      if (event.target === accountDialog) accountDialog.close();
+    });
+    accountForm.addEventListener("input", () => {
+      accountError.textContent = "";
+    });
+    accountForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const name = accountNameInput.value.trim();
+      const email = accountEmailInput.value.trim().toLowerCase();
+      accountNameInput.value = name;
+      accountEmailInput.value = email;
+      if (!name || !email || !accountEmailInput.validity.valid) {
+        accountForm.reportValidity();
+        return;
+      }
+      persistAccountState({ profile: { name, email }, signedIn: true });
+    });
+    accountContinue.addEventListener("click", () => {
+      persistAccountState({ profile: accountState.profile, signedIn: true });
+    });
+    accountSignOut.addEventListener("click", () => {
+      persistAccountState({ profile: accountState.profile, signedIn: false });
+    });
+    accountEdit.addEventListener("click", () => {
+      editingAccountProfile = true;
+      accountError.textContent = "";
+      renderAccount();
+      accountNameInput.focus();
+    });
+    accountCancelEdit.addEventListener("click", () => {
+      editingAccountProfile = false;
+      accountError.textContent = "";
+      renderAccount();
+    });
+    accountDelete.addEventListener("click", () => {
+      const copy = accountTranslations[currentLanguage] || accountTranslations.en;
+      if (!window.confirm(copy.confirmDelete)) return;
+      try {
+        localStorage.removeItem("beacon.account");
+        accountState = { profile: null, signedIn: false };
+        editingAccountProfile = false;
+        accountError.textContent = "";
+        renderAccount();
+      } catch {
+        accountError.textContent = copy.storageError;
+      }
+    });
+    accountState = readAccountState();
+    renderAccount();
+
+    function translateMorse() {
+      const words = morseInput.value.trim().toUpperCase().split(/\s+/).filter(Boolean);
+      if (words.length === 0) {
+        currentMorse = "";
+        morseOutput.textContent = "—";
+        morseStatus.textContent = "Enter a message to translate.";
+        copyMorseButton.disabled = true;
+        playMorseButton.disabled = true;
+        return;
+      }
+
+      const unsupported = new Set();
+      const encodedWords = words.map(word => Array.from(word, character => {
+        const code = morseCodes[character];
+        if (!code) unsupported.add(character);
+        return code || "";
+      }).filter(Boolean).join(" "));
+
+      if (unsupported.size > 0) {
+        currentMorse = "";
+        morseOutput.textContent = "—";
+        morseStatus.textContent = `Unsupported characters: ${Array.from(unsupported).join(" ")}. Remove them to translate.`;
+        copyMorseButton.disabled = true;
+        playMorseButton.disabled = true;
+        return;
+      }
+
+      currentMorse = encodedWords.join(" / ");
+      morseOutput.textContent = currentMorse;
+      morseStatus.textContent = morseReadyText[currentLanguage] || morseReadyText.en;
+      copyMorseButton.disabled = false;
+      playMorseButton.disabled = morsePlaying;
+    }
+
+    document.querySelector("#translateMorseButton").addEventListener("click", translateMorse);
+    document.querySelector("#morseTemplateButton").addEventListener("click", () => {
+      morseInput.value = "SOS I NEED HELP";
+      translateMorse();
+    });
+    morseInput.addEventListener("input", () => {
+      currentMorse = "";
+      morseOutput.textContent = "—";
+      morseStatus.textContent = "Translate your message to see its Morse code.";
+      copyMorseButton.disabled = true;
+      playMorseButton.disabled = true;
+    });
+    copyMorseButton.addEventListener("click", async () => {
+      if (!currentMorse) return;
+      try {
+        await navigator.clipboard.writeText(currentMorse);
+        morseStatus.textContent = "Morse code copied to the clipboard.";
+      } catch {
+        morseStatus.textContent = "Could not copy. Check clipboard permissions and try again.";
+      }
+    });
+
+    async function playMorseSignal(code = currentMorse, fromSos = false) {
+      const AudioContextType = window.AudioContext || window.webkitAudioContext;
+      if (!code || !AudioContextType || morsePlaying) {
+        if (!AudioContextType) morseStatus.textContent = "Tone playback is not supported by this browser.";
+        return false;
+      }
+
+      let audioContext;
+      let oscillator;
+      morsePlaying = true;
+      morseStopRequested = false;
+      playMorseButton.disabled = true;
+      if (fromSos) {
+        morseStatus.textContent = "Playing the Morse message with the SOS countdown…";
+      } else {
+        morseStatus.textContent = "Playing Morse tone…";
+      }
+      try {
+        audioContext = new AudioContextType();
+        await audioContext.resume();
+        if (morseStopRequested) {
+          await audioContext.close();
+          morseStatus.textContent = "Morse tone stopped.";
+          return false;
+        }
+        oscillator = audioContext.createOscillator();
+        activeMorseOscillator = oscillator;
+        const gain = audioContext.createGain();
+        const unit = 0.12;
+        let time = audioContext.currentTime;
+        oscillator.frequency.value = 700;
+        gain.gain.setValueAtTime(0, time);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        const words = code.split(" / ");
+        words.forEach((word, wordIndex) => {
+          const letters = word.split(" ");
+          letters.forEach((letter, letterIndex) => {
+            Array.from(letter).forEach((signal, signalIndex) => {
+              const duration = signal === "." ? unit : unit * 3;
+              gain.gain.setValueAtTime(0.12, time);
+              gain.gain.setValueAtTime(0, time + duration);
+              const lastSignal = signalIndex === letter.length - 1;
+              const gap = !lastSignal ? 1
+                : letterIndex < letters.length - 1 ? 3
+                : wordIndex < words.length - 1 ? 7 : 0;
+              time += duration + unit * gap;
+            });
+          });
+        });
+
+        await new Promise(resolve => {
+          oscillator.addEventListener("ended", resolve, { once: true });
+          oscillator.start();
+          oscillator.stop(time);
+        });
+        await audioContext.close();
+        morseStatus.textContent = morseStopRequested
+          ? "Morse tone stopped."
+          : fromSos ? "SOS Morse tone finished." : "Tone finished.";
+        return true;
+      } catch {
+        let closeFailed = false;
+        if (audioContext && audioContext.state !== "closed") {
+          try {
+            await audioContext.close();
+          } catch {
+            closeFailed = true;
+          }
+        }
+        morseStatus.textContent = closeFailed
+          ? "Playback failed and the audio session could not be closed."
+          : "Could not play the tone. Check browser audio permissions.";
+        return false;
+      } finally {
+        if (activeMorseOscillator === oscillator) activeMorseOscillator = null;
+        morsePlaying = false;
+        morseStopRequested = false;
+        playMorseButton.disabled = !currentMorse;
+      }
+    }
+
+    function stopMorsePlayback() {
+      if (!morsePlaying) return;
+      morseStopRequested = true;
+      if (!activeMorseOscillator) return;
+      try {
+        activeMorseOscillator.stop();
+      } catch {
+        morseStopRequested = false;
+        morseStatus.textContent = "Could not stop the Morse tone.";
+      }
+    }
+
+    playMorseButton.addEventListener("click", () => {
+      void playMorseSignal();
+    });
+
+    function readContacts() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem("beacon.contacts") || "[]");
+        return Array.isArray(parsed)
+          ? parsed.filter(contact => contact && typeof contact.name === "string" && typeof contact.phone === "string")
+          : [];
+      } catch {
+        showToast("Contacts could not be loaded from this browser.");
+        return [];
+      }
+    }
+
+    let contacts = readContacts();
+
+    function saveContacts() {
+      try {
+        localStorage.setItem("beacon.contacts", JSON.stringify(contacts));
+        return true;
+      } catch {
+        showToast("Could not save contacts. Check this browser’s storage settings.");
+        return false;
+      }
+    }
+
+    function renderContacts() {
+      contactsList.replaceChildren();
+      emptyContacts.hidden = contacts.length > 0;
+      contacts.forEach((contact, index) => {
+        const item = document.createElement("li");
+        item.className = "contact-item";
+        const avatar = document.createElement("span");
+        avatar.className = "contact-avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.textContent = contact.name.trim().charAt(0).toUpperCase() || "?";
+        const detail = document.createElement("span");
+        detail.className = "contact-detail";
+        const name = document.createElement("strong");
+        name.textContent = contact.name;
+        const phone = document.createElement("a");
+        phone.href = `tel:${contact.phone.replace(/[^\d+*#]/g, "")}`;
+        phone.textContent = contact.phone;
+        const remove = document.createElement("button");
+        remove.className = "remove-contact";
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Remove ${contact.name}`);
+        remove.textContent = "×";
+        remove.addEventListener("click", () => {
+          contacts.splice(index, 1);
+          if (saveContacts()) renderContacts();
+        });
+        detail.append(name, phone);
+        item.append(avatar, detail, remove);
+        contactsList.append(item);
+      });
+    }
+
+    document.querySelector("#contactForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const nameInput = document.querySelector("#contactName");
+      const phoneInput = document.querySelector("#contactPhone");
+      const error = document.querySelector("#contactError");
+      const name = nameInput.value.trim();
+      const phone = phoneInput.value.trim();
+      error.textContent = "";
+      if (!name || !/[0-9]/.test(phone) || !/^[0-9+().\s-]+$/.test(phone)) {
+        error.textContent = "Enter a name and a valid phone number.";
+        return;
+      }
+      contacts.push({ name, phone });
+      if (saveContacts()) {
+        renderContacts();
+        event.currentTarget.reset();
+        nameInput.focus();
+      } else {
+        contacts.pop();
+      }
+    });
+
+    function updateCountdown() {
+      remaining = tickWasm(remaining);
+      if (remaining > 0) {
+        sosButtonLabel.textContent = `${remaining} ${sosText("seconds")}`;
+        sosMessage.textContent = sosText("running").replace("{n}", remaining);
+        return;
+      }
+      window.clearInterval(countdownTimer);
+      countdownTimer = undefined;
+      sosButton.disabled = false;
+      sosButtonLabel.textContent = sosText("ready");
+      sosMessage.textContent = sosText("complete");
+      cancelButton.hidden = true;
+      shareButton.hidden = false;
+    }
+
+    sosButton.addEventListener("click", () => {
+      if (!tickWasm || countdownTimer) return;
+      if (!shareButton.hidden) {
+        shareButton.hidden = true;
+        sosButtonLabel.textContent = translations[currentLanguage].start;
+        sosMessage.textContent = translations[currentLanguage].inactive;
+        languageSelect.disabled = false;
+        return;
+      }
+      remaining = 5;
+      sosButton.disabled = true;
+      languageSelect.disabled = true;
+      cancelButton.hidden = false;
+      sosButtonLabel.textContent = `${remaining} ${sosText("seconds")}`;
+      sosMessage.textContent = sosText("running").replace("{n}", remaining);
+      countdownTimer = window.setInterval(updateCountdown, 1000);
+      const message = currentMorse || "... --- ...";
+      if (!currentMorse) {
+        morseStatus.textContent = "No translated message; playing the standard SOS signal instead.";
+      }
+      void playMorseSignal(message, true);
+    });
+
+    cancelButton.addEventListener("click", () => {
+      window.clearInterval(countdownTimer);
+      countdownTimer = undefined;
+      stopMorsePlayback();
+      remaining = 0;
+      sosButton.disabled = false;
+      languageSelect.disabled = false;
+      cancelButton.hidden = true;
+      sosButtonLabel.textContent = translations[currentLanguage].start;
+      sosMessage.textContent = sosText("canceled");
+    });
+
+    function getAlertMessage() {
+      const place = currentLocation
+        ? `${myLocationText[currentLanguage] || myLocationText.en} https://maps.google.com/?q=${currentLocation.latitude},${currentLocation.longitude}`
+        : "";
+      return `${sosAlertText[currentLanguage] || sosAlertText.en}${place}`;
+    }
+
+    shareButton.addEventListener("click", async () => {
+      const message = getAlertMessage();
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: "SOS alert", text: message });
+        } else if (navigator.clipboard) {
+          await navigator.clipboard.writeText(message);
+          showToast("SOS message copied. Choose a contact to send it.");
+        } else {
+          showToast("Sharing is unavailable in this browser.");
+        }
+      } catch (error) {
+        if (error && error.name !== "AbortError") showToast("Could not open the share dialog.");
+      }
+    });
+
+    document.querySelector("#locationButton").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showToast("Location is not supported by this browser.");
+        return;
+      }
+      locationStatus.textContent = "Getting your location…";
+      locationDetails.textContent = "Your browser may ask for permission.";
+      navigator.geolocation.getCurrentPosition(position => {
+        currentLocation = {
+          latitude: position.coords.latitude.toFixed(5),
+          longitude: position.coords.longitude.toFixed(5)
+        };
+        locationStatus.textContent = "Location ready to share";
+        locationDetails.textContent = `${currentLocation.latitude}, ${currentLocation.longitude}`;
+        copyLocationButton.disabled = false;
+      }, error => {
+        currentLocation = null;
+        locationStatus.textContent = "Location unavailable";
+        locationDetails.textContent = error.code === error.PERMISSION_DENIED
+          ? "Allow location access in your browser settings, then try again."
+          : "Try again when location services are available.";
+        copyLocationButton.disabled = true;
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    });
+
+    copyLocationButton.addEventListener("click", async () => {
+      if (!currentLocation) return;
+      const url = `https://maps.google.com/?q=${currentLocation.latitude},${currentLocation.longitude}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Location link copied.");
+      } catch {
+        showToast("Could not copy the location link. Try sharing the SOS message instead.");
+      }
+    });
+
+    document.querySelector("#checkinButton").addEventListener("click", () => {
+      const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date());
+      document.querySelector("#checkinStatus").textContent = `You checked in at ${time}. This stays on this screen.`;
+      showToast("Check-in recorded on this device.");
+    });
+
+    document.querySelector("#callButton").addEventListener("click", () => {
+      const number = window.prompt("Enter the emergency number for your current location. Verify the number before calling.");
+      if (number === null) return;
+      if (!/^\+?[0-9][0-9\s().-]{2,19}$/.test(number.trim())) {
+        showToast("Enter a valid local emergency number.");
+        return;
+      }
+      if (window.confirm(`Open your phone app to call ${number.trim()}?`)) {
+        window.location.href = `tel:${number.trim().replace(/[^\d+]/g, "")}`;
+      }
+    });
+
+    renderContacts();
+    translateMorse();
+    WebAssembly.instantiate(wasmBytes).then(({ instance }) => {
+      tickWasm = instance.exports.tick;
+    }).catch(() => {
+      sosButton.disabled = true;
+      sosButtonLabel.textContent = "UNAVAILABLE";
+      sosMessage.textContent = "The WebAssembly safety timer could not start in this browser.";
+      showToast("WebAssembly could not be initialized.");
+    });
+  </script>
+</body>
+</html>
