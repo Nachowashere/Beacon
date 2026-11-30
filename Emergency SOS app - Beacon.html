@@ -37,6 +37,7 @@
       --purple-dark: #5143bd;
       --coral: #e84f62;
       --green: #23876a;
+      --motion-ease: cubic-bezier(.2, .75, .25, 1);
     }
 
     :root[data-theme="dark"] {
@@ -118,20 +119,22 @@
       font-size: 12px;
       font-weight: 700;
     }
-    .theme-toggle:hover { border-color: var(--purple); background: var(--surface-hover); }
+    .theme-toggle:hover { border-color: var(--purple); background: var(--surface-hover); transform: translateY(-1px); }
     .theme-toggle-icon { font-size: 14px; line-height: 1; }
-    .account-button { max-width: 150px; }
-    .account-button-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
     main { padding: 39px 0 58px; }
-    .intro { max-width: 640px; margin: 0 auto 34px; text-align: center; }
+    .intro { max-width: 640px; margin: 0 auto 34px; text-align: center; animation: pane-enter .5s var(--motion-ease) both; }
     .eyebrow { color: var(--purple); font-size: 11px; line-height: 1.4; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
     h1 { margin: 10px 0 11px; font-size: clamp(32px, 5vw, 46px); line-height: 1.08; letter-spacing: -.055em; }
     .intro p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
 
     .layout { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(300px, .87fr); gap: 20px; align-items: start; }
-    .card { border: 1px solid var(--line); border-radius: 21px; background: var(--surface); box-shadow: 0 10px 32px rgba(39, 49, 77, .045); }
-    .left-stack { display: grid; gap: 16px; }
+    .left-stack, .side-stack { animation: pane-enter .56s var(--motion-ease) both; }
+    .left-stack { display: grid; gap: 16px; animation-delay: .06s; }
+    .side-stack { animation-delay: .14s; }
+    .card { border: 1px solid var(--line); border-radius: 21px; background: var(--surface); box-shadow: 0 10px 32px rgba(39, 49, 77, .045); transition: transform .24s var(--motion-ease), box-shadow .24s var(--motion-ease), border-color .24s ease; }
+    @media (hover: hover) {
+      .card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--line), var(--purple) 18%); box-shadow: 0 14px 36px rgba(39, 49, 77, .085); }
+    }
     .sos-card { padding: 27px 30px 25px; text-align: center; }
     .card-heading { display: flex; justify-content: space-between; gap: 15px; align-items: center; text-align: left; }
     .card-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.025em; }
@@ -170,9 +173,11 @@
       background: var(--surface-solid);
       font-size: 12px;
       font-weight: 700;
-      transition: background .15s ease, border-color .15s ease;
+      transition: transform .18s var(--motion-ease), background .18s ease, border-color .18s ease, box-shadow .18s ease;
     }
     .button:hover { border-color: #cbc6f4; background: var(--surface-hover); }
+    .button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(39, 49, 77, .08); }
+    .button:not(:disabled):active { transform: translateY(0) scale(.98); box-shadow: none; }
     .button.primary { border-color: var(--purple); color: #fff; background: var(--purple); }
     .button.primary:hover { border-color: var(--purple-dark); background: var(--purple-dark); }
     .button.danger { color: #b73849; background: #fff8f8; border-color: #f4d7db; }
@@ -223,12 +228,13 @@
     .checkin-copy strong { font-size: 12px; }
     .checkin-copy span { margin-top: 4px; color: var(--muted); font-size: 11px; }
     .checkin .button { white-space: nowrap; }
+    .checkin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-    footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 20px; color: #7d8798; font-size: 10px; line-height: 1.5; }
+    footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 20px; color: #7d8798; font-size: 10px; line-height: 1.5; animation: pane-enter .45s .2s var(--motion-ease) both; }
     footer span:last-child { text-align: right; }
-    .toast { position: fixed; z-index: 3; left: 50%; bottom: 22px; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 12px; color: #fff; background: #222b3c; box-shadow: 0 9px 25px rgba(0,0,0,.2); font-size: 13px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .2s ease; }
+    .toast { position: fixed; z-index: 3; left: 50%; bottom: 22px; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 12px; color: #fff; background: #222b3c; box-shadow: 0 9px 25px rgba(0,0,0,.2); font-size: 13px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .22s ease, transform .32s var(--motion-ease); }
     .toast.visible { transform: translate(-50%, 0); opacity: 1; }
-    .account-dialog {
+    .safety-log-dialog {
       width: min(440px, calc(100% - 32px));
       max-height: min(90vh, 640px);
       overflow: auto;
@@ -238,18 +244,33 @@
       color: var(--text);
       background: var(--surface-solid);
       box-shadow: 0 24px 70px rgba(0,0,0,.24);
+      opacity: 0;
+      transform: translateY(14px) scale(.98);
+      transition: opacity .24s ease, transform .24s var(--motion-ease), overlay .24s allow-discrete, display .24s allow-discrete;
     }
-    .account-dialog::backdrop { background: rgba(15, 23, 42, .58); }
-    .account-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-    .account-dialog-header h2 { margin: 0; font-size: 20px; }
-    .account-close { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px; color: var(--button-text); background: var(--surface-solid); font-size: 20px; }
-    .account-notice { margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.55; }
-    .account-form { display: grid; gap: 11px; }
-    .account-form label { display: grid; gap: 5px; color: var(--button-text); font-size: 12px; font-weight: 700; }
-    .account-form input { height: 42px; font-size: 14px; }
-    .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-    .account-status { margin: 8px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-    .account-error { min-height: 18px; margin: 0; color: #b73849; font-size: 12px; }
+    .safety-log-dialog[open] { opacity: 1; transform: translateY(0) scale(1); }
+    .safety-log-dialog::backdrop { background: rgba(15, 23, 42, 0); transition: background-color .24s ease, overlay .24s allow-discrete, display .24s allow-discrete; }
+    .safety-log-dialog[open]::backdrop { background: rgba(15, 23, 42, .58); }
+    @starting-style {
+      .safety-log-dialog[open] { opacity: 0; transform: translateY(14px) scale(.98); }
+      .safety-log-dialog[open]::backdrop { background: rgba(15, 23, 42, 0); }
+    }
+    .safety-log-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .safety-log-header h2 { margin: 0; font-size: 20px; }
+    .safety-log-close { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px; color: var(--button-text); background: var(--surface-solid); font-size: 20px; }
+    .safety-log-notice { margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .safety-log-current { display: grid; gap: 5px; margin-bottom: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-subtle); font-size: 12px; }
+    .safety-log-current span { color: var(--muted); overflow-wrap: anywhere; }
+    .safety-log-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .safety-log-entry { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; font-size: 12px; }
+    .safety-log-entry time, .safety-log-entry span { color: var(--muted); }
+    .safety-log-entry a { color: var(--purple); overflow-wrap: anywhere; }
+    .safety-log-empty { margin: 0; color: var(--muted); font-size: 12px; }
+
+    @keyframes pane-enter {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     :root[data-theme="dark"] .demo-badge {
       color: #c9c3ff;
@@ -318,8 +339,6 @@
       .demo-badge { display: none; }
       .header-actions { gap: 6px; }
       .language-picker select { max-width: 88px; padding: 0 7px; }
-      .account-button { width: 36px; min-width: 36px; justify-content: center; padding: 0; }
-      .account-button-label { display: none; }
       #themeToggle { width: 36px; min-width: 36px; justify-content: center; padding: 0; }
       #themeLabel { display: none; }
       .contact-form { grid-template-columns: 1fr 1fr; }
@@ -328,7 +347,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
@@ -371,10 +395,6 @@
           </select>
         </label>
         <span class="demo-badge" id="demoBadge">WebAssembly demo - Made by Nacho</span>
-        <button class="theme-toggle account-button" id="accountButton" type="button" aria-haspopup="dialog" aria-controls="accountDialog" aria-label="Local account">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="16" height="16"><circle cx="12" cy="8" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.2 20c.7-3.1 3.2-5 6.8-5s6.1 1.9 6.8 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          <span class="account-button-label" id="accountButtonLabel">Account</span>
-        </button>
         <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
           <span class="theme-toggle-icon" id="themeIcon" aria-hidden="true">☾</span>
           <span id="themeLabel">Dark</span>
@@ -442,7 +462,10 @@
                   <span id="checkinStatus">Let yourself know you’re okay.</span>
                 </div>
               </div>
-              <button class="button" id="checkinButton" type="button">I’m okay</button>
+              <div class="checkin-actions">
+                <button class="button" id="checkinButton" type="button">I’m okay</button>
+                <button class="button" id="viewSafetyLogButton" type="button" aria-haspopup="dialog" aria-controls="safetyLogDialog">View safety log</button>
+              </div>
             </div>
           </section>
         </div>
@@ -501,35 +524,18 @@
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <dialog class="account-dialog" id="accountDialog" aria-labelledby="accountTitle">
-    <div class="account-dialog-header">
-      <h2 id="accountTitle">Local demo account</h2>
-      <button class="account-close" id="accountClose" type="button" aria-label="Close">×</button>
+  <dialog class="safety-log-dialog" id="safetyLogDialog" aria-labelledby="safetyLogTitle">
+    <div class="safety-log-header">
+      <h2 id="safetyLogTitle">Safety log</h2>
+      <button class="safety-log-close" id="safetyLogClose" type="button" aria-label="Close">×</button>
     </div>
-    <p class="account-notice" id="accountNotice">Demo profile only. No password, identity verification, or cloud sync. Profile data stays in this browser.</p>
-    <section id="accountProfileView" hidden>
-      <p class="account-status" id="accountStatus"></p>
-      <p class="account-summary" id="accountSummary"></p>
-      <div class="account-actions">
-        <button class="button primary" id="accountContinue" type="button" hidden>Continue on this device</button>
-        <button class="button" id="accountEdit" type="button">Edit profile</button>
-        <button class="button danger" id="accountSignOut" type="button" hidden>Sign out</button>
-        <button class="button danger" id="accountDelete" type="button">Delete local profile</button>
-      </div>
-    </section>
-    <form class="account-form" id="accountForm" hidden>
-      <label for="accountName"><span id="accountNameLabel">Name</span>
-        <input id="accountName" name="name" autocomplete="name" maxlength="60" required>
-      </label>
-      <label for="accountEmail"><span id="accountEmailLabel">Email address</span>
-        <input id="accountEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
-      </label>
-      <p class="account-error" id="accountError" role="status" aria-live="polite"></p>
-      <div class="account-actions">
-        <button class="button primary" id="accountSubmit" type="submit">Save local profile</button>
-        <button class="button" id="accountCancelEdit" type="button" hidden>Cancel</button>
-      </div>
-    </form>
+    <p class="safety-log-notice">Your check-ins and SOS starts are saved only in this browser. A successful location lookup is reused for sharing, check-ins, SOS events, and this log for the rest of this page session.</p>
+    <div class="safety-log-current" aria-live="polite">
+      <strong>Current location</strong>
+      <span id="logCurrentLocation">Requesting your location…</span>
+    </div>
+    <ol class="safety-log-list" id="safetyLogList" aria-label="Safety events"></ol>
+    <p class="safety-log-empty" id="safetyLogEmpty">No safety events recorded yet.</p>
   </dialog>
 
   <script>
@@ -577,43 +583,6 @@
       }
       return [code, Object.fromEntries(languageKeys.map((key, index) => [key, entries[index]]))];
     }));
-    const accountKeys = [
-      "title", "notice", "email", "saved", "signedIn", "continue", "signOut",
-      "edit", "delete", "save", "close", "cancel", "storageError", "confirmDelete"
-    ];
-    const accountRows = [
-      ["en", "Local demo account|Demo profile only. No password, identity verification, or cloud sync. Profile data stays in this browser.|Email address|Profile saved on this browser.|Signed in on this device.|Continue on this device|Sign out|Edit profile|Delete local profile|Save profile|Close|Cancel|Could not save your profile in this browser.|Delete this local profile from this browser?"],
-      ["as", "স্থানীয় ডেমো একাউণ্ট|কেৱল ডেমো প্ৰ'ফাইল। পাছৱৰ্ড, পৰিচয় পৰীক্ষা বা ক্লাউড ছিংক নাই। প্ৰ'ফাইলৰ তথ্য এই ব্ৰাউজাৰত থাকে।|ইমেইল ঠিকনা|প্ৰ'ফাইল এই ব্ৰাউজাৰত সংৰক্ষিত।|এই যন্ত্ৰত ছাইন ইন কৰা হৈছে।|এই যন্ত্ৰত আগবাঢ়ক|ছাইন আউট|প্ৰ'ফাইল সম্পাদনা|স্থানীয় প্ৰ'ফাইল মচক|প্ৰ'ফাইল সংৰক্ষণ|বন্ধ কৰক|বাতিল|এই ব্ৰাউজাৰত প্ৰ'ফাইল সংৰক্ষণ কৰিব পৰা নগ'ল।|এই ব্ৰাউজাৰৰ পৰা স্থানীয় প্ৰ'ফাইল মচিবনে?"],
-      ["bn", "স্থানীয় ডেমো অ্যাকাউন্ট|শুধু ডেমো প্রোফাইল। পাসওয়ার্ড, পরিচয় যাচাই বা ক্লাউড সিঙ্ক নেই। প্রোফাইলের তথ্য এই ব্রাউজারেই থাকে।|ইমেইল ঠিকানা|প্রোফাইল এই ব্রাউজারে সংরক্ষিত।|এই ডিভাইসে সাইন ইন করা হয়েছে।|এই ডিভাইসে চালিয়ে যান|সাইন আউট|প্রোফাইল সম্পাদনা|স্থানীয় প্রোফাইল মুছুন|প্রোফাইল সংরক্ষণ|বন্ধ করুন|বাতিল|এই ব্রাউজারে প্রোফাইল সংরক্ষণ করা যায়নি।|এই ব্রাউজার থেকে স্থানীয় প্রোফাইল মুছবেন?"],
-      ["brx", "थाखानाय डेमो एकाउन्ट|डेमो प्रोफाइल खालि। पासवर्ड, सुथाइ थियारि आरो क्लाउड सिंक गैया। प्रोफाइल फोरमायथिहा बे ब्राउजरआव थायो।|इमेल ठेगाना|प्रोफाइल बे ब्राउजरआव थाखाय।|बे डिभाइसआव साइन इन खालामबाय।|बे डिभाइसआव सालाय लां|साइन आउट|प्रोफाइल सुजु|थाखानाय प्रोफाइल खोमोर|प्रोफाइल थिना|बन्द खालाम|नेवसि|बे ब्राउजरआव प्रोफाइल थिना होनो हायाखै।|बे ब्राउजर निफ्राय थाखानाय प्रोफाइल खोमोरनो सायख' नामा?"],
-      ["doi", "स्थानीय डेमो खाता|सिर्फ डेमो प्रोफाइल। पासवर्ड, पहचान जांच ते क्लाउड सिंक नेईं। जानकारी इस ब्राउज़र च ऐ।|ईमेल पता|प्रोफाइल इस ब्राउज़र च बची गेआ।|इस डिवाइस पर साइन इन ऐ।|इस डिवाइस पर जारी रक्खो|साइन आउट|प्रोफाइल बदलो|स्थानीय प्रोफाइल मिटाओ|प्रोफाइल बचाओ|बंद करो|रद्द करो|प्रोफाइल इस ब्राउज़र च बची नेईं।|इस ब्राउज़र थमां स्थानीय प्रोफाइल मिटानी ऐ?"],
-      ["gu", "સ્થાનિક ડેમો એકાઉન્ટ|માત્ર ડેમો પ્રોફાઇલ. પાસવર્ડ, ઓળખ ચકાસણી કે ક્લાઉડ સિંક નથી. પ્રોફાઇલની માહિતી આ બ્રાઉઝરમાં જ રહે છે.|ઇમેઇલ સરનામું|પ્રોફાઇલ આ બ્રાઉઝરમાં સાચવાઈ.|આ ઉપકરણ પર સાઇન ઇન કર્યું છે.|આ ઉપકરણ પર ચાલુ રાખો|સાઇન આઉટ|પ્રોફાઇલ સંપાદિત કરો|સ્થાનિક પ્રોફાઇલ કાઢી નાખો|પ્રોફાઇલ સાચવો|બંધ કરો|રદ કરો|આ બ્રાઉઝરમાં પ્રોફાઇલ સાચવી શકાઈ નહીં.|આ બ્રાઉઝરમાંથી સ્થાનિક પ્રોફાઇલ કાઢી નાખવી છે?"],
-      ["hi", "स्थानीय डेमो खाता|केवल डेमो प्रोफ़ाइल। पासवर्ड, पहचान सत्यापन या क्लाउड सिंक नहीं है। प्रोफ़ाइल की जानकारी इसी ब्राउज़र में रहती है।|ईमेल पता|प्रोफ़ाइल इस ब्राउज़र में सहेजी गई।|इस डिवाइस पर साइन इन हैं।|इस डिवाइस पर जारी रखें|साइन आउट|प्रोफ़ाइल संपादित करें|स्थानीय प्रोफ़ाइल हटाएँ|प्रोफ़ाइल सहेजें|बंद करें|रद्द करें|इस ब्राउज़र में प्रोफ़ाइल सहेजी नहीं जा सकी।|इस ब्राउज़र से स्थानीय प्रोफ़ाइल हटाएँ?"],
-      ["kn", "ಸ್ಥಳೀಯ ಡೆಮೊ ಖಾತೆ|ಡೆಮೊ ಪ್ರೊಫೈಲ್ ಮಾತ್ರ. ಪಾಸ್‌ವರ್ಡ್, ಗುರುತು ಪರಿಶೀಲನೆ ಅಥವಾ ಕ್ಲೌಡ್ ಸಿಂಕ್ ಇಲ್ಲ. ಪ್ರೊಫೈಲ್ ಮಾಹಿತಿ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ.|ಇಮೇಲ್ ವಿಳಾಸ|ಪ್ರೊಫೈಲ್ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.|ಈ ಸಾಧನದಲ್ಲಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ.|ಈ ಸಾಧನದಲ್ಲಿ ಮುಂದುವರಿಸಿ|ಸೈನ್ ಔಟ್|ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ|ಸ್ಥಳೀಯ ಪ್ರೊಫೈಲ್ ಅಳಿಸಿ|ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ|ಮುಚ್ಚಿ|ರದ್ದುಮಾಡಿ|ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ.|ಈ ಬ್ರೌಸರ್‌ನಿಂದ ಸ್ಥಳೀಯ ಪ್ರೊಫೈಲ್ ಅಳಿಸಬೇಕೆ?"],
-      ["ks", "مقٲمی ڈیمو کھاتہٕ|صرف ڈیمو پروفایل۔ پاس ورڈ، شناخت تصدیق تہٕ کلاؤڈ سنک چھُنہٕ۔ پروفایل معلومات یتھ براؤزرَس منز تھٲوِو۔|ای میل پتہٕ|پروفایل چھُ یتھ براؤزرَس منز محفوظ۔|تُہۍ چھِو یتھ ڈیوائسَس پؠٹھ سائن اِن۔|یتھ ڈیوائسَس پؠٹھ جاری تھٲوِو|سائن آؤٹ|پروفایل تبدیل کٔرِو|مقٲمی پروفایل مِٹٲوِو|پروفایل محفوظ کٔرِو|بند کٔرِو|منسوخ کٔرِو|پروفایل یتھ براؤزرَس منز محفوظ چھُنہٕ گوٚو۔|مقٲمی پروفایل یتھ براؤزرَس پؠٹھ مِٹٲوِو؟"],
-      ["kok", "स्थानिक डेमो खातें|फकत डेमो प्रोफायल. पासवर्ड, वळख तपासणी वा क्लावड सिंक ना. प्रोफायल म्हायती ह्या ब्राउझरांत रावता.|इमेल नामो|प्रोफायल ह्या ब्राउझरांत सांबाळिल्लें.|ह्या साधनांत साइन इन जाला.|ह्या साधनांत चालू दवरात|साइन आउट|प्रोफायल संपादन|स्थानिक प्रोफायल काडात|प्रोफायल सांबाळात|बंद करात|रद्द करात|प्रोफायल ह्या ब्राउझरांत सांबाळपाक जालें ना.|ह्या ब्राउझरांतलें स्थानिक प्रोफायल काडचें?"],
-      ["mai", "स्थानीय डेमो खाता|केवल डेमो प्रोफाइल। पासवर्ड, पहचान जाँच वा क्लाउड सिंक नहि। प्रोफाइलक जानकारी एहि ब्राउजरमे रहैत अछि।|ईमेल पता|प्रोफाइल एहि ब्राउजरमे सुरक्षित।|एहि उपकरण पर साइन इन छी।|एहि उपकरण पर जारी राखू|साइन आउट|प्रोफाइल संपादित करू|स्थानीय प्रोफाइल हटाउ|प्रोफाइल सुरक्षित करू|बंद करू|रद्द करू|एहि ब्राउजरमे प्रोफाइल सुरक्षित नहि भ सकल।|एहि ब्राउजरसँ स्थानीय प्रोफाइल हटाबी?"],
-      ["ml", "പ്രാദേശിക ഡെമോ അക്കൗണ്ട്|ഡെമോ പ്രൊഫൈൽ മാത്രം. പാസ്‌വേഡോ തിരിച്ചറിയൽ പരിശോധനയോ ക്ലൗഡ് സമന്വയമോ ഇല്ല. പ്രൊഫൈൽ വിവരങ്ങൾ ഈ ബ്രൗസറിൽ തന്നെ.|ഇമെയിൽ വിലാസം|പ്രൊഫൈൽ ഈ ബ്രൗസറിൽ സംരക്ഷിച്ചു.|ഈ ഉപകരണത്തിൽ സൈൻ ഇൻ ചെയ്തു.|ഈ ഉപകരണത്തിൽ തുടരുക|സൈൻ ഔട്ട്|പ്രൊഫൈൽ തിരുത്തുക|പ്രാദേശിക പ്രൊഫൈൽ ഇല്ലാതാക്കുക|പ്രൊഫൈൽ സംരക്ഷിക്കുക|അടയ്ക്കുക|റദ്ദാക്കുക|ഈ ബ്രൗസറിൽ പ്രൊഫൈൽ സംരക്ഷിക്കാനായില്ല.|ഈ ബ്രൗസറിൽ നിന്ന് പ്രാദേശിക പ്രൊഫൈൽ ഇല്ലാതാക്കണോ?"],
-      ["mni", "লোকেল ডেমো একাউন্ট|ডেমো প্রোফাইল খক্তনি। পাসওয়ার্ড, আইডেনটিটি ভেরিফিকেশন অমসুং ক্লাউড সিংক লৈতে। প্রোফাইল ডাটা মসী ব্রাউজরদা খক্তা লৈ।|ইমেল এড্রেস|প্রোফাইল মসী ব্রাউজরদা সেভ তৌরে।|মসী ডিভাইসতা সাইন ইন তৌরে।|মসী ডিভাইসতা মখা চল্লু|সাইন আউট|প্রোফাইল এডিট তৌ|লোকেল প্রোফাইল লোথোকউ|প্রোফাইল সেভ তৌ|লৌথোকউ|ক্যান্সেল তৌ|মসী ব্রাউজরদা প্রোফাইল সেভ তৌবা ঙমদে।|মসী ব্রাউজরদগী লোকেল প্রোফাইল লোথোকপা পাম্বরা?"],
-      ["mr", "स्थानिक डेमो खाते|फक्त डेमो प्रोफाइल. पासवर्ड, ओळख पडताळणी किंवा क्लाउड सिंक नाही. प्रोफाइलची माहिती याच ब्राउझरमध्ये राहते.|ईमेल पत्ता|प्रोफाइल या ब्राउझरमध्ये जतन केले.|या उपकरणावर साइन इन केले आहे.|या उपकरणावर पुढे जा|साइन आउट|प्रोफाइल संपादित करा|स्थानिक प्रोफाइल हटवा|प्रोफाइल जतन करा|बंद करा|रद्द करा|या ब्राउझरमध्ये प्रोफाइल जतन करता आले नाही.|या ब्राउझरमधून स्थानिक प्रोफाइल हटवायचे?"],
-      ["ne", "स्थानीय डेमो खाता|डेमो प्रोफाइल मात्र। पासवर्ड, पहिचान प्रमाणीकरण वा क्लाउड सिंक छैन। प्रोफाइल जानकारी यही ब्राउजरमा रहन्छ।|इमेल ठेगाना|प्रोफाइल यस ब्राउजरमा सुरक्षित।|यस उपकरणमा साइन इन हुनुहुन्छ।|यस उपकरणमा जारी राख्नुहोस्|साइन आउट|प्रोफाइल सम्पादन|स्थानीय प्रोफाइल मेटाउनुहोस्|प्रोफाइल सुरक्षित गर्नुहोस्|बन्द गर्नुहोस्|रद्द गर्नुहोस्|यस ब्राउजरमा प्रोफाइल सुरक्षित गर्न सकिएन।|यस ब्राउजरबाट स्थानीय प्रोफाइल मेटाउने?"],
-      ["or", "ସ୍ଥାନୀୟ ଡେମୋ ଆକାଉଣ୍ଟ|କେବଳ ଡେମୋ ପ୍ରୋଫାଇଲ୍। ପାସୱାର୍ଡ, ପରିଚୟ ଯାଞ୍ଚ କିମ୍ବା କ୍ଲାଉଡ୍ ସିଙ୍କ୍ ନାହିଁ। ପ୍ରୋଫାଇଲ୍ ତଥ୍ୟ ଏହି ବ୍ରାଉଜରରେ ରହେ।|ଇମେଲ୍ ଠିକଣା|ପ୍ରୋଫାଇଲ୍ ଏହି ବ୍ରାଉଜରରେ ସଞ୍ଚିତ।|ଏହି ଉପକରଣରେ ସାଇନ୍ ଇନ୍ ହୋଇଛି।|ଏହି ଉପକରଣରେ ଜାରି ରଖନ୍ତୁ|ସାଇନ୍ ଆଉଟ୍|ପ୍ରୋଫାଇଲ୍ ସମ୍ପାଦନ|ସ୍ଥାନୀୟ ପ୍ରୋଫାଇଲ୍ ଡିଲିଟ୍|ପ୍ରୋଫାଇଲ୍ ସଞ୍ଚୟ|ବନ୍ଦ|ବାତିଲ|ଏହି ବ୍ରାଉଜରରେ ପ୍ରୋଫାଇଲ୍ ସଞ୍ଚୟ ହେଲା ନାହିଁ।|ଏହି ବ୍ରାଉଜରରୁ ସ୍ଥାନୀୟ ପ୍ରୋଫାଇଲ୍ ଡିଲିଟ୍ କରିବେ?"],
-      ["pa", "ਸਥਾਨਕ ਡੈਮੋ ਖਾਤਾ|ਸਿਰਫ਼ ਡੈਮੋ ਪ੍ਰੋਫ਼ਾਈਲ। ਪਾਸਵਰਡ, ਪਛਾਣ ਦੀ ਜਾਂਚ ਜਾਂ ਕਲਾਊਡ ਸਿੰਕ ਨਹੀਂ। ਪ੍ਰੋਫ਼ਾਈਲ ਜਾਣਕਾਰੀ ਇਸੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ।|ਈਮੇਲ ਪਤਾ|ਪ੍ਰੋਫ਼ਾਈਲ ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸੰਭਾਲੀ ਗਈ।|ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਸਾਈਨ ਇਨ ਹੋ।|ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਜਾਰੀ ਰੱਖੋ|ਸਾਈਨ ਆਉਟ|ਪ੍ਰੋਫ਼ਾਈਲ ਸੋਧੋ|ਸਥਾਨਕ ਪ੍ਰੋਫ਼ਾਈਲ ਮਿਟਾਓ|ਪ੍ਰੋਫ਼ਾਈਲ ਸੰਭਾਲੋ|ਬੰਦ ਕਰੋ|ਰੱਦ ਕਰੋ|ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਪ੍ਰੋਫ਼ਾਈਲ ਸੰਭਾਲੀ ਨਹੀਂ ਜਾ ਸਕੀ।|ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਤੋਂ ਸਥਾਨਕ ਪ੍ਰੋਫ਼ਾਈਲ ਮਿਟਾਉਣੀ ਹੈ?"],
-      ["sa", "स्थानिकं प्रदर्शनखातम्|प्रदर्शनप्रोफाइल् एव। गुप्तशब्दः, परिचयपरीक्षा, मेघसमन्वयश्च नास्ति। प्रोफाइल् सूचना अस्मिन् ब्राउजरे तिष्ठति।|विद्युत्पत्रसङ्केतः|प्रोफाइल् अस्मिन् ब्राउजरे सुरक्षितम्।|भवान् अस्मिन् उपकरणे प्रवेशितः।|अस्मिन् उपकरणे अनुवर्तताम्|निर्गच्छतु|प्रोफाइल् सम्पादयतु|स्थानिकं प्रोफाइल् अपाकुरुत|प्रोफाइल् रक्षतु|पिधत्ताम्|निरस्यताम्|अस्मिन् ब्राउजरे प्रोफाइल् रक्षितुं न शक्यम्।|अस्मात् ब्राउजरात् स्थानिकं प्रोफाइल् अपाकर्तुम् इच्छति?"],
-      ["sat", "लोकल डेमो खाता|डेमो प्रोफाइल खक्ती। पासवर्ड, पहचाव जांच आर क्लाउड सिंक बानुक्। प्रोफाइल रेयाक् ला़य सांचाव रेयाक् ब्राउजर रे।|ईमेल ठिकाना|प्रोफाइल नोवा ब्राउजर रे सांचाव एना।|आम नोवा डिभाइस रे साइन इन मेना।|नोवा डिभाइस रे लेताड़ मे|साइन आउट|प्रोफाइल बदली|लोकल प्रोफाइल मेटा|प्रोफाइल सांचाव|बोंदो|रद्|नोवा ब्राउजर रे प्रोफाइल सांचाव बाय होचो लेना।|नोवा ब्राउजर खोन लोकल प्रोफाइल मेटा?"],
-      ["sd", "مقامي ڊيمو اڪائونٽ|صرف ڊيمو پروفائل. پاسورڊ، سڃاڻپ جي تصديق يا ڪلائوڊ سنڪ ناهي. پروفائل جي ڄاڻ هن برائوزر ۾ رهي ٿي.|اي ميل پتو|پروفائل هن برائوزر ۾ محفوظ.|هن ڊوائيس تي سائن ان ٿيل.|هن ڊوائيس تي جاري رکو|سائن آئوٽ|پروفائل تبديل ڪريو|مقامي پروفائل ختم ڪريو|پروفائل محفوظ ڪريو|بند ڪريو|رد ڪريو|هن برائوزر ۾ پروفائل محفوظ نه ٿي سگهيو.|هن برائوزر مان مقامي پروفائل ختم ڪرڻو آهي؟"],
-      ["ta", "உள்ளக டெமோ கணக்கு|டெமோ சுயவிவரம் மட்டும். கடவுச்சொல், அடையாளச் சரிபார்ப்பு அல்லது மேக ஒத்திசைவு இல்லை. சுயவிவரத் தகவல் இந்த உலாவியிலேயே இருக்கும்.|மின்னஞ்சல் முகவரி|சுயவிவரம் இந்த உலாவியில் சேமிக்கப்பட்டது.|இந்தச் சாதனத்தில் உள்நுழைந்துள்ளீர்கள்.|இந்தச் சாதனத்தில் தொடரவும்|வெளியேறு|சுயவிவரத்தைத் திருத்து|உள்ளக சுயவிவரத்தை நீக்கு|சுயவிவரத்தைச் சேமி|மூடு|ரத்து செய்|இந்த உலாவியில் சுயவிவரத்தைச் சேமிக்க முடியவில்லை.|இந்த உலாவியிலிருந்து உள்ளக சுயவிவரத்தை நீக்கவா?"],
-      ["te", "స్థానిక డెమో ఖాతా|డెమో ప్రొఫైల్ మాత్రమే. పాస్‌వర్డ్, గుర్తింపు ధృవీకరణ లేదా క్లౌడ్ సింక్ లేదు. ప్రొఫైల్ సమాచారం ఈ బ్రౌజర్‌లోనే ఉంటుంది.|ఇమెయిల్ చిరునామా|ప్రొఫైల్ ఈ బ్రౌజర్‌లో భద్రపరచబడింది.|ఈ పరికరంలో సైన్ ఇన్ అయ్యారు.|ఈ పరికరంలో కొనసాగండి|సైన్ అవుట్|ప్రొఫైల్ సవరించండి|స్థానిక ప్రొఫైల్ తొలగించండి|ప్రొఫైల్ భద్రపరచండి|మూసివేయండి|రద్దు చేయండి|ఈ బ్రౌజర్‌లో ప్రొఫైల్‌ను భద్రపరచలేకపోయాం.|ఈ బ్రౌజర్ నుండి స్థానిక ప్రొఫైల్‌ను తొలగించాలా?"],
-      ["ur", "مقامی ڈیمو اکاؤنٹ|صرف ڈیمو پروفائل۔ پاس ورڈ، شناخت کی تصدیق یا کلاؤڈ سنک نہیں۔ پروفائل کی معلومات اسی براؤزر میں رہتی ہیں۔|ای میل پتہ|پروفائل اسی براؤزر میں محفوظ ہے۔|اس آلے پر سائن اِن ہیں۔|اس آلے پر جاری رکھیں|سائن آؤٹ|پروفائل میں ترمیم|مقامی پروفائل حذف کریں|پروفائل محفوظ کریں|بند کریں|منسوخ کریں|اس براؤزر میں پروفائل محفوظ نہیں ہو سکا۔|اس براؤزر سے مقامی پروفائل حذف کریں؟"]
-    ];
-    const accountTranslations = Object.fromEntries(accountRows.map(([code, values]) => {
-      const entries = values.split("|");
-      if (entries.length !== accountKeys.length) {
-        throw new Error(`Invalid account translation row for ${code}: ${entries.length}`);
-      }
-      return [code, Object.fromEntries(accountKeys.map((key, index) => [key, entries[index]]))];
-    }));
-
     const wasmBytes = new Uint8Array([
       0,97,115,109,1,0,0,0,
       1,6,1,96,1,127,1,127,
@@ -642,30 +611,17 @@
     const themeLabel = document.querySelector("#themeLabel");
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     const languageSelect = document.querySelector("#languageSelect");
-    const accountButton = document.querySelector("#accountButton");
-    const accountButtonLabel = document.querySelector("#accountButtonLabel");
-    const accountDialog = document.querySelector("#accountDialog");
-    const accountForm = document.querySelector("#accountForm");
-    const accountNameInput = document.querySelector("#accountName");
-    const accountEmailInput = document.querySelector("#accountEmail");
-    const accountError = document.querySelector("#accountError");
-    const accountProfileView = document.querySelector("#accountProfileView");
-    const accountStatus = document.querySelector("#accountStatus");
-    const accountSummary = document.querySelector("#accountSummary");
-    const accountContinue = document.querySelector("#accountContinue");
-    const accountSignOut = document.querySelector("#accountSignOut");
-    const accountEdit = document.querySelector("#accountEdit");
-    const accountDelete = document.querySelector("#accountDelete");
-    const accountSubmit = document.querySelector("#accountSubmit");
-    const accountCancelEdit = document.querySelector("#accountCancelEdit");
+    const safetyLogDialog = document.querySelector("#safetyLogDialog");
+    const safetyLogList = document.querySelector("#safetyLogList");
+    const safetyLogEmpty = document.querySelector("#safetyLogEmpty");
+    const logCurrentLocation = document.querySelector("#logCurrentLocation");
     const toast = document.querySelector("#toast");
     let currentLanguage = "en";
-    let accountState = { profile: null, signedIn: false };
-    let editingAccountProfile = false;
     let tickWasm;
     let remaining = 0;
     let countdownTimer;
     let currentLocation = null;
+    let locationRequest = null;
     let currentMorse = "";
     let morsePlaying = false;
     let morseStopRequested = false;
@@ -843,24 +799,10 @@
     function applyLanguage(code) {
       currentLanguage = translations[code] ? code : "en";
       const dictionary = translations[currentLanguage];
-      const accountCopy = accountTranslations[currentLanguage] || accountTranslations.en;
       document.documentElement.lang = currentLanguage;
       document.documentElement.dir = ["ks", "sd", "ur"].includes(currentLanguage) ? "rtl" : "ltr";
       document.title = `Beacon — ${dictionary.headline}`;
       document.querySelector("#demoBadge").textContent = demoBadgeText[currentLanguage] || demoBadgeText.en;
-      document.querySelector("#accountTitle").textContent = accountCopy.title;
-      document.querySelector("#accountNotice").textContent = accountCopy.notice;
-      document.querySelector("#accountEmailLabel").textContent = accountCopy.email;
-      document.querySelector("#accountNameLabel").textContent = dictionary.name;
-      document.querySelector("#accountContinue").textContent = accountCopy.continue;
-      document.querySelector("#accountSignOut").textContent = accountCopy.signOut;
-      document.querySelector("#accountEdit").textContent = accountCopy.edit;
-      document.querySelector("#accountDelete").textContent = accountCopy.delete;
-      document.querySelector("#accountSubmit").textContent = accountCopy.save;
-      document.querySelector("#accountClose").textContent = "×";
-      document.querySelector("#accountClose").setAttribute("aria-label", accountCopy.close);
-      document.querySelector("#accountCancelEdit").textContent = accountCopy.cancel;
-      accountButton.setAttribute("aria-label", accountCopy.title);
       Object.entries(languageTargets).forEach(([id, key]) => {
         document.getElementById(id).textContent = dictionary[key];
       });
@@ -876,7 +818,6 @@
       const isDark = document.documentElement.dataset.theme === "dark";
       themeLabel.textContent = isDark ? words[1] : words[0];
       themeToggle.setAttribute("aria-label", isDark ? words[1] : words[0]);
-      renderAccount();
     }
 
     function sosText(key) {
@@ -952,120 +893,180 @@
       toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2600);
     }
 
-    function readAccountState() {
+    try {
+      localStorage.removeItem("beacon.account");
+    } catch {
+      showToast("The old local profile could not be removed from this browser.");
+    }
+
+    const safetyLogStorageKey = "beacon.safetyLog";
+
+    function readSafetyLogs() {
       try {
-        const saved = localStorage.getItem("beacon.account");
-        if (!saved) return { profile: null, signedIn: false };
+        const saved = localStorage.getItem(safetyLogStorageKey);
+        if (!saved) return [];
         const parsed = JSON.parse(saved);
-        const profile = parsed && parsed.profile;
-        if (profile !== null && profile !== undefined &&
-            (typeof profile.name !== "string" || typeof profile.email !== "string" ||
-             !profile.name.trim() || !profile.email.trim())) {
-          throw new Error("Invalid saved profile.");
-        }
-        return {
-          profile: profile ? { name: profile.name.trim(), email: profile.email.toLowerCase() } : null,
-          signedIn: Boolean(profile && parsed.signedIn === true)
-        };
+        if (!Array.isArray(parsed)) throw new Error("Invalid safety log.");
+        return parsed.filter(entry =>
+          entry && typeof entry.id === "string" &&
+          (entry.type === "checkin" || entry.type === "sos") &&
+          typeof entry.timestamp === "string" && Number.isFinite(Date.parse(entry.timestamp))
+        ).map(entry => ({
+          id: entry.id,
+          type: entry.type,
+          timestamp: entry.timestamp,
+          location: entry.location &&
+            Number.isFinite(entry.location.latitude) &&
+            Number.isFinite(entry.location.longitude)
+            ? { latitude: entry.location.latitude, longitude: entry.location.longitude }
+            : null,
+          locationError: typeof entry.locationError === "string" ? entry.locationError : "Location was not recorded."
+        }));
       } catch {
-        showToast((accountTranslations[currentLanguage] || accountTranslations.en).storageError);
-        return { profile: null, signedIn: false };
+        showToast("Safety history could not be loaded from this browser.");
+        return [];
       }
     }
 
-    function renderAccount() {
-      const copy = accountTranslations[currentLanguage] || accountTranslations.en;
-      const profile = accountState.profile;
-      const signedIn = Boolean(profile && accountState.signedIn);
-      accountButtonLabel.textContent = signedIn ? profile.name : copy.title;
-      accountButton.setAttribute("aria-label", signedIn ? `${copy.title}: ${profile.name}` : copy.title);
-      accountProfileView.hidden = !profile || editingAccountProfile;
-      accountForm.hidden = Boolean(profile && !editingAccountProfile);
-      accountStatus.textContent = signedIn ? copy.signedIn : copy.saved;
-      accountSummary.textContent = profile ? `${profile.name}\n${profile.email}` : "";
-      accountContinue.hidden = !profile || signedIn;
-      accountSignOut.hidden = !signedIn;
-      accountEdit.hidden = !profile || editingAccountProfile;
-      accountDelete.hidden = !profile || editingAccountProfile;
-      accountCancelEdit.hidden = !editingAccountProfile;
-      accountSubmit.textContent = copy.save;
-      if (!editingAccountProfile) {
-        accountNameInput.value = profile ? profile.name : "";
-        accountEmailInput.value = profile ? profile.email : "";
-      }
-    }
+    let safetyLogs = readSafetyLogs();
 
-    function persistAccountState(nextState) {
+    function saveSafetyLogs() {
       try {
-        localStorage.setItem("beacon.account", JSON.stringify(nextState));
-        accountState = nextState;
-        editingAccountProfile = false;
-        accountError.textContent = "";
-        renderAccount();
+        localStorage.setItem(safetyLogStorageKey, JSON.stringify(safetyLogs));
         return true;
       } catch {
-        accountError.textContent = (accountTranslations[currentLanguage] || accountTranslations.en).storageError;
+        showToast("Could not save safety history. Check this browser’s storage settings.");
         return false;
       }
     }
 
-    accountButton.addEventListener("click", () => {
-      editingAccountProfile = false;
-      accountError.textContent = "";
-      renderAccount();
-      accountDialog.showModal();
-    });
-    document.querySelector("#accountClose").addEventListener("click", () => accountDialog.close());
-    accountDialog.addEventListener("click", event => {
-      if (event.target === accountDialog) accountDialog.close();
-    });
-    accountForm.addEventListener("input", () => {
-      accountError.textContent = "";
-    });
-    accountForm.addEventListener("submit", event => {
-      event.preventDefault();
-      const name = accountNameInput.value.trim();
-      const email = accountEmailInput.value.trim().toLowerCase();
-      accountNameInput.value = name;
-      accountEmailInput.value = email;
-      if (!name || !email || !accountEmailInput.validity.valid) {
-        accountForm.reportValidity();
-        return;
+    function requestLocationOnce() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) {
+          resolve({ location: null, error: "Location is not supported by this browser." });
+          return;
+        }
+        try {
+          navigator.geolocation.getCurrentPosition(position => {
+            const { latitude, longitude } = position.coords;
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+              resolve({ location: null, error: "The browser returned an invalid location." });
+              return;
+            }
+            resolve({ location: { latitude, longitude }, error: "" });
+          }, error => {
+            resolve({
+              location: null,
+              error: error.code === error.PERMISSION_DENIED
+                ? "Location permission was denied."
+                : error.code === error.TIMEOUT
+                  ? "The location request timed out."
+                  : "Location is currently unavailable."
+            });
+          }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 });
+        } catch {
+          resolve({ location: null, error: "The browser could not request your location." });
+        }
+      });
+    }
+
+    function getSharedLocation() {
+      if (currentLocation) {
+        return Promise.resolve({ location: currentLocation, error: "" });
       }
-      persistAccountState({ profile: { name, email }, signedIn: true });
-    });
-    accountContinue.addEventListener("click", () => {
-      persistAccountState({ profile: accountState.profile, signedIn: true });
-    });
-    accountSignOut.addEventListener("click", () => {
-      persistAccountState({ profile: accountState.profile, signedIn: false });
-    });
-    accountEdit.addEventListener("click", () => {
-      editingAccountProfile = true;
-      accountError.textContent = "";
-      renderAccount();
-      accountNameInput.focus();
-    });
-    accountCancelEdit.addEventListener("click", () => {
-      editingAccountProfile = false;
-      accountError.textContent = "";
-      renderAccount();
-    });
-    accountDelete.addEventListener("click", () => {
-      const copy = accountTranslations[currentLanguage] || accountTranslations.en;
-      if (!window.confirm(copy.confirmDelete)) return;
-      try {
-        localStorage.removeItem("beacon.account");
-        accountState = { profile: null, signedIn: false };
-        editingAccountProfile = false;
-        accountError.textContent = "";
-        renderAccount();
-      } catch {
-        accountError.textContent = copy.storageError;
+      if (locationRequest) return locationRequest;
+
+      locationRequest = requestLocationOnce().then(result => {
+        if (result.location) currentLocation = result.location;
+        return result;
+      }).finally(() => {
+        locationRequest = null;
+      });
+      return locationRequest;
+    }
+
+    function formatLocation(location) {
+      return `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`;
+    }
+
+    function createMapLink(location, label) {
+      const link = document.createElement("a");
+      link.href = `https://maps.google.com/?q=${location.latitude},${location.longitude}`;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = label;
+      return link;
+    }
+
+    function renderSafetyLogs() {
+      safetyLogList.replaceChildren();
+      safetyLogEmpty.hidden = safetyLogs.length > 0;
+      safetyLogs.forEach(entry => {
+        const item = document.createElement("li");
+        item.className = "safety-log-entry";
+        const title = document.createElement("strong");
+        title.textContent = entry.type === "checkin" ? "Marked okay" : "SOS started";
+        const time = document.createElement("time");
+        time.dateTime = entry.timestamp;
+        time.textContent = new Intl.DateTimeFormat(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short"
+        }).format(new Date(entry.timestamp));
+        item.append(title, time);
+        const place = document.createElement("span");
+        if (entry.location) {
+          place.append(createMapLink(entry.location, `${formatLocation(entry.location)} · Open map`));
+        } else {
+          place.textContent = entry.locationError === "Location request pending"
+            ? "Getting location…"
+            : entry.locationError;
+        }
+        item.append(place);
+        safetyLogList.append(item);
+      });
+    }
+
+    async function recordSafetyEvent(type) {
+      const entry = {
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+        type,
+        timestamp: new Date().toISOString(),
+        location: null,
+        locationError: "Location request pending"
+      };
+      safetyLogs.unshift(entry);
+      saveSafetyLogs();
+      if (safetyLogDialog.open) renderSafetyLogs();
+
+      const result = await getSharedLocation();
+      entry.location = result.location;
+      entry.locationError = result.error;
+      saveSafetyLogs();
+      if (safetyLogDialog.open) renderSafetyLogs();
+      return result;
+    }
+
+    async function requestCurrentLocation() {
+      logCurrentLocation.textContent = "Requesting your location…";
+      const result = await getSharedLocation();
+      if (result.location) {
+        logCurrentLocation.replaceChildren(
+          createMapLink(result.location, `${formatLocation(result.location)} · Open map`)
+        );
+      } else {
+        logCurrentLocation.textContent = result.error;
       }
+    }
+
+    document.querySelector("#viewSafetyLogButton").addEventListener("click", () => {
+      renderSafetyLogs();
+      safetyLogDialog.showModal();
+      void requestCurrentLocation();
     });
-    accountState = readAccountState();
-    renderAccount();
+    document.querySelector("#safetyLogClose").addEventListener("click", () => safetyLogDialog.close());
+    safetyLogDialog.addEventListener("click", event => {
+      if (event.target === safetyLogDialog) safetyLogDialog.close();
+    });
 
     function translateMorse() {
       const words = morseInput.value.trim().toUpperCase().split(/\s+/).filter(Boolean);
@@ -1332,6 +1333,7 @@
       sosButtonLabel.textContent = `${remaining} ${sosText("seconds")}`;
       sosMessage.textContent = sosText("running").replace("{n}", remaining);
       countdownTimer = window.setInterval(updateCountdown, 1000);
+      void recordSafetyEvent("sos");
       const message = currentMorse || "... --- ...";
       if (!currentMorse) {
         morseStatus.textContent = "No translated message; playing the standard SOS signal instead.";
@@ -1374,29 +1376,20 @@
       }
     });
 
-    document.querySelector("#locationButton").addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        showToast("Location is not supported by this browser.");
-        return;
-      }
+    document.querySelector("#locationButton").addEventListener("click", async () => {
       locationStatus.textContent = "Getting your location…";
       locationDetails.textContent = "Your browser may ask for permission.";
-      navigator.geolocation.getCurrentPosition(position => {
-        currentLocation = {
-          latitude: position.coords.latitude.toFixed(5),
-          longitude: position.coords.longitude.toFixed(5)
-        };
+      const result = await getSharedLocation();
+      if (result.location) {
         locationStatus.textContent = "Location ready to share";
-        locationDetails.textContent = `${currentLocation.latitude}, ${currentLocation.longitude}`;
+        locationDetails.textContent = formatLocation(currentLocation);
         copyLocationButton.disabled = false;
-      }, error => {
+      } else {
         currentLocation = null;
         locationStatus.textContent = "Location unavailable";
-        locationDetails.textContent = error.code === error.PERMISSION_DENIED
-          ? "Allow location access in your browser settings, then try again."
-          : "Try again when location services are available.";
+        locationDetails.textContent = result.error;
         copyLocationButton.disabled = true;
-      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+      }
     });
 
     copyLocationButton.addEventListener("click", async () => {
@@ -1412,8 +1405,9 @@
 
     document.querySelector("#checkinButton").addEventListener("click", () => {
       const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date());
-      document.querySelector("#checkinStatus").textContent = `You checked in at ${time}. This stays on this screen.`;
-      showToast("Check-in recorded on this device.");
+      document.querySelector("#checkinStatus").textContent = `You marked yourself okay at ${time}. Location results are in your safety log.`;
+      void recordSafetyEvent("checkin");
+      showToast("Check-in saved in your safety log.");
     });
 
     document.querySelector("#callButton").addEventListener("click", () => {
