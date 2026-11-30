@@ -1,2 +1,4 @@
------------------------------------------------------------------------------------------------THIS IS A PROTOTYPE----------------------------------------------------------------------------------------------------------------
---------------------------------------------------------------Please note that this app is onlt a prototype and NOT to be used for emergency purposes-----------------------------------------------------------------------------
+THIS IS A PROTOTYPE
+
+
+*Please note that this app is only a prototype and NOT to be used for emergency purposes
